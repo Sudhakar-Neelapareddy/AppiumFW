@@ -1,0 +1,143 @@
+{
+    "TC_001": {
+        "datasets": [
+            {
+                "dataset_id": "default",
+                "enabled": true
+            }
+        ]
+    },
+    "TC_002": {
+        "datasets": [
+            {
+                "dataset_id": "default",
+                "enabled": true,
+                "model_name": "Apple iPhone 18 Pro",
+                "storage_variant": "512 GB",
+                "device_answers": [
+                    [
+                        "Yes",
+                        0
+                    ],
+                    [
+                        "Yes",
+                        1
+                    ],
+                    [
+                        "Yes",
+                        2
+                    ],
+                    [
+                        "Yes",
+                        3
+                    ],
+                    [
+                        "Yes",
+                        4
+                    ]
+                ],
+                "esim_type": "Dual eSIM",
+                "damages": [],
+                "original_box_available": false,
+                "mobile_age": "3 months - 6 months"
+            }
+        ]
+    },
+    "TC_003": {
+        "datasets": [
+            {
+                "dataset_id": "default",
+                "enabled": true,
+                "series_name": "Macbook Pro Series",
+                "model_name": "MacBook Pro 2026",
+                "laptop_switches_on": "Yes",
+                "screen_size": "14-15 inch",
+                "device_age": "Between 1 and 3 years",
+                "original_box": true,
+                "original_charger": true
+            }
+        ]
+    },
+    "TC_004": {
+        "datasets": [
+            {
+                "dataset_id": "default",
+                "enabled": true,
+                "series_name": "Galaxy Tab S Series",
+                "model_name": "Samsung Galaxy Tab S6 WiFi (6 GB/128 GB)",
+                "tablet_age": "3 months - 6 months",
+                "original_charger": true,
+                "original_box": true,
+                "original_s_pen": true
+            }
+        ]
+    },
+    "TC_005": {
+        "datasets": [
+            {
+                "dataset_id": "default",
+                "enabled": true,
+                "series_name": "Series 12",
+                "model_name": "Apple Watch Series 12 42mm Titanium (GPS + Cellular)",
+                "watch_switches_on": "Yes",
+                "watch_age": "3 to 6 Months",
+                "charger_available": true,
+                "strap_available": true,
+                "box_available": true,
+                "gst_bill_available": true
+            }
+        ]
+    },
+    "TC_006": {
+        "datasets": [
+            {
+                "dataset_id": "default",
+                "enabled": true,
+                "model_name": "Sony 61 to 70 inches TV",
+                "television_age": "Between 1-3 years",
+                "original_remote": true,
+                "power_cable": true,
+                "default_stand": true,
+                "original_box": true,
+                "valid_bill": true
+            }
+        ]
+    },
+    "TC_007": {
+        "datasets": [
+            {
+                "dataset_id": "default",
+                "enabled": true,
+                "model_name": "Sony Alpha A7 IV Mirrorless"
+            }
+        ]
+    },
+    "TC_008": {
+        "datasets": [
+            {
+                "dataset_id": "default",
+                "enabled": true,
+                "model_name": "Bosch Washing Machine 9.1kg Above",
+                "machine_age": "Less than 3 Years"
+            }
+        ]
+    },
+    "TC_009": {
+        "datasets": [
+            {
+                "dataset_id": "default",
+                "enabled": true,
+                "model_name": "PS5 Pro 2TB",
+                "console_age": "Below 6 Months"
+            }
+        ]
+    },
+    "TC_010": {
+        "datasets": [
+            {
+                "dataset_id": "default",
+                "enabled": true
+            }
+        ]
+    }
+}

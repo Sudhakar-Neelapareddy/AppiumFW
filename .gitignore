@@ -1,0 +1,124 @@
+
+# ==========================================
+# PYTHON CACHE AND COMPILED FILES
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+
+# ==========================================
+# VIRTUAL ENVIRONMENTS
+# ==========================================
+.venv/
+venv/
+env/
+ENV/
+
+# ==========================================
+# PYCHARM AND IDE CONFIGURATION
+# ==========================================
+.idea/
+.vscode/
+*.iml
+
+# ==========================================
+# OPERATING SYSTEM FILES
+# ==========================================
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+Desktop.ini
+
+# ==========================================
+# PYTEST AND TOOL CACHE
+# ==========================================
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.tox/
+.nox/
+.hypothesis/
+
+# ==========================================
+# CODE COVERAGE
+# ==========================================
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# ==========================================
+# AUTOMATION EXECUTION ARTIFACTS
+# ==========================================
+/logs/
+/screenshots/
+/recordings/
+/reports/
+/allure-results/
+/allure-report/
+/artifacts/
+/downloads/
+/temp/
+/tmp/
+
+*.log
+
+# ==========================================
+# BACKUPS AND ARCHIVES
+# ==========================================
+*.zip
+*.tar
+*.tar.gz
+*.bak
+*.backup
+
+# ==========================================
+# DEBUGGING FILES
+# ==========================================
+/device_details*.xml
+/*_debug.xml
+/*_failure.xml
+/remaining_prints.txt
+
+# ==========================================
+# MOBILE APPLICATION BINARIES
+# ==========================================
+*.apk
+*.aab
+*.ipa
+
+# ==========================================
+# CREDENTIALS AND SECRETS
+# ==========================================
+.env
+.env.*
+!.env.example
+
+secrets/
+credentials/
+credentials.json
+secrets.json
+local.ini
+local_config.ini
+
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+
+# ==========================================
+# PYTHON BUILD AND DISTRIBUTION
+# ==========================================
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# ==========================================
+# TEMPORARY EDITOR FILES
+# ==========================================
+*.swp
+*.swo
+*~
