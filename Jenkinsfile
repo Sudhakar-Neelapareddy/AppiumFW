@@ -1,0 +1,232 @@
+pipeline {
+
+    agent {
+        label 'macos && android && appium && local'
+    }
+
+    options {
+
+        timestamps()
+
+        disableConcurrentBuilds()
+
+        skipDefaultCheckout(true)
+
+        timeout(time: 30, unit: 'MINUTES')
+
+        buildDiscarder(
+            logRotator(
+                numToKeepStr: '20',
+                artifactNumToKeepStr: '10'
+            )
+        )
+    }
+
+    environment {
+
+        FRAMEWORK_NAME = 'AppiumFW'
+
+        PYTHON_BASE = '/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14'
+
+        PYTHONUNBUFFERED = '1'
+
+        PIP_DISABLE_PIP_VERSION_CHECK = '1'
+
+        ANDROID_HOME = "${env.HOME}/Library/Android/sdk"
+
+        ANDROID_SDK_ROOT = "${env.HOME}/Library/Android/sdk"
+
+        JAVA_HOME = '/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home'
+
+        PATH = "${env.WORKSPACE}/.venv/bin:/usr/local/bin:/opt/homebrew/bin:${JAVA_HOME}/bin:${ANDROID_HOME}/platform-tools:${ANDROID_HOME}/emulator:${env.PATH}"
+
+        APPIUM_HOST = '127.0.0.1'
+
+        APPIUM_PORT = '4723'
+
+        APPIUM_STARTUP_TIMEOUT = '60'
+
+        APP_PACKAGE = 'com.reglobe.cashify'
+    }
+
+    stages {
+
+        stage('Pipeline Initialization') {
+
+            steps {
+
+                echo '========================================'
+
+                echo "Framework: ${env.FRAMEWORK_NAME}"
+
+                echo "Build Number: ${env.BUILD_NUMBER}"
+
+                echo "Job Name: ${env.JOB_NAME}"
+
+                echo "Execution Node: ${env.NODE_NAME}"
+
+                echo "Workspace: ${env.WORKSPACE}"
+
+                echo '========================================'
+            }
+        }
+
+        stage('Checkout Source Code') {
+
+            steps {
+
+                checkout scm
+
+                sh '''
+                    git log -1 --oneline
+                    git status --short
+                '''
+            }
+        }
+
+        stage('Validate Execution Environment') {
+
+            steps {
+
+                sh '''
+                    set -eu
+
+                    echo "Operating System:"
+                    uname -a
+
+                    echo "Python:"
+                    "$PYTHON_BASE" --version
+
+                    echo "Git:"
+                    git --version
+
+                    echo "Node.js:"
+                    node --version
+
+                    echo "NPM:"
+                    npm --version
+
+                    echo "Java:"
+                    java -version
+
+                    echo "Appium:"
+                    appium --version
+
+                    echo "ADB:"
+                    adb version
+
+                    echo "Android SDK:"
+                    test -d "$ANDROID_HOME"
+
+                    echo "Environment validation passed."
+                '''
+            }
+        }
+
+        stage('Setup Python Environment') {
+
+            steps {
+
+                sh '''
+                    set -eu
+
+                    "$PYTHON_BASE" -m venv .venv
+
+                    .venv/bin/python --version
+
+                    .venv/bin/python -m pip install \
+                        -r requirements-lock.txt
+
+                    .venv/bin/python -m pip check
+
+                    echo "Python environment setup completed."
+                '''
+            }
+        }
+
+        stage('Static Code Validation') {
+
+            steps {
+
+                sh '''
+                    set -eu
+
+                    echo "Running Ruff lint checks..."
+
+                    .venv/bin/ruff check .
+
+                    echo "Running formatting validation..."
+
+                    .venv/bin/ruff format --check .
+
+                    echo "Running Python compilation..."
+
+                    .venv/bin/python -m compileall -q \
+                        config \
+                        driver \
+                        pages \
+                        components \
+                        tests \
+                        utils \
+                        conftest.py
+
+                    echo "Validating shell scripts..."
+
+                    for script in scripts/*.sh; do
+
+                        echo "Validating: $script"
+
+                        bash -n "$script"
+
+                    done
+
+                    echo "All static validations passed."
+                '''
+            }
+        }
+
+        stage('Framework Validation Summary') {
+
+            steps {
+
+                echo 'Framework infrastructure validation completed.'
+
+                echo 'Business test execution is currently disabled.'
+
+                echo 'Device and Appium runtime stages will be integrated next.'
+            }
+        }
+    }
+
+    post {
+
+        always {
+
+            echo "Pipeline execution completed."
+
+            echo "Build URL: ${env.BUILD_URL}"
+
+            archiveArtifacts(
+                artifacts: 'logs/**/*.log',
+                allowEmptyArchive: true
+            )
+        }
+
+        success {
+
+            echo 'SUCCESS: Framework validation passed.'
+        }
+
+        failure {
+
+            echo 'FAILURE: Framework validation failed.'
+
+            echo 'Review the Jenkins console output.'
+        }
+
+        aborted {
+
+            echo 'WARNING: Pipeline execution was aborted.'
+        }
+    }
+}
