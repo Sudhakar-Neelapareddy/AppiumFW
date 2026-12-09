@@ -1,0 +1,25 @@
+# Mobile Automation
+Appium-Python-Client==6.1.8
+selenium==4.54.0
+
+# Test Execution
+pytest==9.2.0
+
+# Parallel Execution
+pytest-xdist==3.8.0
+
+# Retry Mechanism
+pytest-rerunfailures==16.7
+
+# HTML Reporting
+pytest-html==4.2.0
+pytest-metadata==3.1.1
+
+# Allure Reporting
+allure-pytest==2.16.2
+
+# Excel Data Management
+openpyxl==3.1.5
+
+# Code Quality and Formatting
+ruff==0.17.6
