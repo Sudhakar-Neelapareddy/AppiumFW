@@ -7,6 +7,7 @@ from config.config_reader import config
 from driver.cloud_capabilities import get_cloud_capabilities
 from driver.providers.base_provider import BaseDriverProvider
 from utils.cloud_config_manager import CloudConfigManager
+from utils.cloud_session_manager import CloudSessionManager
 from utils.logger import get_logger
 
 logger = get_logger("LambdaTestDriverProvider")
@@ -82,7 +83,11 @@ class LambdaTestDriverProvider(BaseDriverProvider):
                 "Cloud session created | Session ID: %s",
                 driver.session_id,
             )
-
+            driver.cloud_session_manager = CloudSessionManager(
+                driver=driver,
+                test_name=test_name,
+                worker_id=worker_id,
+            )
             return driver
 
         except Exception as exc:
