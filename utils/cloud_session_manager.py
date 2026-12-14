@@ -21,6 +21,7 @@ class CloudSessionManager:
         self.started_at = datetime.now(timezone.utc)
         self.start_time = monotonic()
 
+        self.end_time = None
         self.status = "running"
         self.closed = False
         self.remote_status_updated = False
@@ -35,7 +36,9 @@ class CloudSessionManager:
         return self.session_id
 
     def get_duration(self):
-        return round(monotonic() - self.start_time, 2)
+        return round(
+            (self.end_time if self.end_time is not None else monotonic()) - self.start_time, 2
+        )
 
     def get_session_details(self):
         return {
@@ -90,6 +93,9 @@ class CloudSessionManager:
         try:
             self.driver.quit()
             self.closed = True
+            self.end_time = monotonic()
+            if self.status == "running":
+                self.status = "not_reported"
 
             logger.info(
                 "Cloud session closed | Session: %s | Duration: %s seconds",

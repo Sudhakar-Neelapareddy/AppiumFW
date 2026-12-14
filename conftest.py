@@ -1,3 +1,4 @@
+import json
 from html import escape
 
 import pytest
@@ -7,12 +8,13 @@ from selenium.common.exceptions import InvalidSessionIdException
 from components.home_recovery import HomeRecovery
 from config.config_reader import config
 from config.config_reader import config as framework_config
-from driver.driver_factory import create_driver
+from driver.driver_factory import create_driver, get_execution_provider
 from utils.allure_classification_manager import AllureClassificationManager
 from utils.allure_report_manager import AllureReportManager
 from utils.application_manager import ApplicationManager
 from utils.artifact_manager import ArtifactManager
 from utils.cli_manager import CLIManager
+from utils.cloud_config_manager import CloudConfigManager
 from utils.config_validator import ConfigValidator
 from utils.excel_report_manager import ExcelReportManager
 from utils.execution_validation_manager import (
@@ -52,8 +54,12 @@ def driver(request):
         assignment = request.config.appiumfw_assignment
 
         appium_driver = create_driver(
-            device_id=assignment["device_id"],
+            device_id=assignment["device_id"]
+            if request.config.appiumfw_provider == "local"
+            else None,
             ports=assignment["ports"],
+            provider=request.config.appiumfw_provider,
+            test_name=request.node.nodeid,
             worker_id=get_worker_id(),
         )
 
@@ -61,16 +67,18 @@ def driver(request):
         logger.exception("Appium driver initialization failed")
         raise
 
+    cloud_session = getattr(appium_driver, "cloud_session_manager", None)
     recording_manager = None
 
     try:
         try:
-            recording_manager = RecordingManager(
-                driver=appium_driver,
-                test_name=(f"attempt_{request.node.attempt_number}_{request.node.nodeid}"),
-            )
+            if cloud_session is None:
+                recording_manager = RecordingManager(
+                    driver=appium_driver,
+                    test_name=(f"attempt_{request.node.attempt_number}_{request.node.nodeid}"),
+                )
 
-            recording_manager.start_recording()
+                recording_manager.start_recording()
 
         except Exception:
             logger.exception("Screen recording initialization failed")
@@ -125,19 +133,33 @@ def driver(request):
             except Exception:
                 logger.exception("Screen recording cleanup failed")
 
-        logger.info("Closing Appium session")
+        if cloud_session is not None:
+            setup = getattr(request.node, "rep_setup", None)
+            call = getattr(request.node, "rep_call", None)
+            try:
+                if any(r is not None and r.failed for r in (setup, call)):
+                    cloud_session.update_status("failed")
+                elif setup is not None and setup.passed and call is not None and call.passed:
+                    cloud_session.update_status("passed")
+            finally:
+                closed = cloud_session.close_session()
+                request.node.cloud_session_details = cloud_session.get_session_details()
+                if not closed:
+                    raise RuntimeError("Cloud session cleanup failed")
+        else:
+            logger.info("Closing Appium session")
 
-        try:
-            appium_driver.quit()
+            try:
+                appium_driver.quit()
 
-            logger.info("Appium session closed successfully")
+                logger.info("Appium session closed successfully")
 
-        except InvalidSessionIdException:
-            logger.warning("Appium session was already terminated")
+            except InvalidSessionIdException:
+                logger.warning("Appium session was already terminated")
 
-        except Exception:
-            logger.exception("Failed to close Appium session")
-            raise
+            except Exception:
+                logger.exception("Failed to close Appium session")
+                raise
 
 
 # ============================================================
@@ -240,13 +262,33 @@ def pytest_configure(config):
 
         framework_config.apply_overrides(overrides)
 
-        ConfigValidator.validate()
+        provider = get_execution_provider(config.getoption("--provider"))
+        config.appiumfw_provider = provider
+        if provider == "lambdatest":
+            if framework_config.get_boolean("parallel", "enabled"):
+                raise ValueError("Cloud parallel execution is not enabled yet")
+            if any(
+                config.getoption(option) is not None
+                for option in (
+                    "--device",
+                    "--device-ids",
+                    "--appium-url",
+                    "--platform-version",
+                    "--device-selection",
+                )
+            ):
+                raise ValueError("Use LT_* configuration for cloud devices")
+            cloud = CloudConfigManager.validate_configuration()
+        ConfigValidator.validate(provider=provider)
 
         configure_log_level()
 
         ParallelExecutionManager.configure_pytest(config)
 
-        if hasattr(config, "workerinput"):
+        if provider == "lambdatest":
+            config.appiumfw_assignment = {"device_id": cloud["device_name"], "ports": {}}
+            configure_worker_context(cloud["device_name"])
+        elif hasattr(config, "workerinput"):
             assignment = config.workerinput["appiumfw_assignment"]
 
             config.appiumfw_assignment = assignment
@@ -279,6 +321,7 @@ def pytest_configure(config):
         )
 
         pytest_metadata(metadata)
+        metadata.update(provider_metadata(provider))
 
         logger.info("Runtime configuration initialized successfully")
 
@@ -332,6 +375,22 @@ def pytest_html_report_title(report):
 # ============================================================
 # EXECUTION ENVIRONMENT METADATA
 # ============================================================
+
+
+def provider_metadata(provider):
+    values = {"Execution Provider": provider}
+    if provider == "lambdatest":
+        cloud = CloudConfigManager.get_configuration()
+        values.update(
+            {
+                "Application": cloud["app_id"],
+                "Device": cloud["device_name"],
+                "Platform": cloud["platform_name"],
+                "Android Version": cloud["platform_version"],
+                "Appium Server": "LambdaTest cloud hub",
+            }
+        )
+    return values
 
 
 @pytest.hookimpl(optionalhook=True)
@@ -507,7 +566,9 @@ def pytest_sessionstart(session):
     # Generate Allure environment properties
 
     try:
-        AllureReportManager.generate_environment_properties()
+        AllureReportManager.generate_environment_properties(
+            provider=session.config.appiumfw_provider
+        )
 
     except Exception:
         logger.exception("Allure environment properties generation failed")
@@ -521,6 +582,10 @@ def pytest_sessionstart(session):
 
 
 def pytest_collection_finish(session):
+    if session.config.appiumfw_provider == "lambdatest" and not session.config.option.collectonly:
+        raise pytest.UsageError(
+            "Cloud runtime is disabled until dedicated infrastructure tests are implemented."
+        )
 
     if any(item.get_closest_marker("flaky") for item in session.items):
         raise pytest.UsageError("Use centralized retry settings instead of flaky markers")
@@ -558,6 +623,7 @@ def pytest_runtest_setup(item):
         "rep_call",
         "rep_teardown",
         "recording_path",
+        "cloud_session_details",
     ):
         if hasattr(item, attribute):
             delattr(item, attribute)
@@ -723,6 +789,27 @@ def pytest_runtest_makereport(item, call):
     # --------------------------------------------------------
 
     if report.when == "teardown":
+        details = getattr(item, "cloud_session_details", None)
+        if details:
+            report.cloud_session_details = details
+            try:
+                if HTMLReportManager.is_enabled():
+                    from pytest_html import extras
+
+                    report.extras = list(getattr(report, "extras", []) or [])
+                    report.extras.append(
+                        extras.text(json.dumps(details, indent=2), name="Cloud session")
+                    )
+                if AllureReportManager.is_enabled():
+                    import allure
+
+                    allure.attach(
+                        json.dumps(details, indent=2),
+                        name="Cloud session",
+                        attachment_type=allure.attachment_type.JSON,
+                    )
+            except Exception:
+                logger.exception("Cloud metadata attachment failed")
         try:
             HTMLReportManager.attach_recording(
                 report,
@@ -819,67 +906,6 @@ def pytest_sessionfinish(session, exitstatus):
         int(exitstatus),
     )
 
-    @pytest.hookimpl(optionalhook=True)
-    def pytest_testnodedown(node, error):
-
-        worker_id = node.gateway.id
-
-        if error is not None:
-            logger.error(
-                "Worker terminated unexpectedly | Worker: %s | Error: %s",
-                worker_id,
-                error,
-            )
-
-            node.config.appiumfw_worker_error = True
-
-        worker_output = (
-            getattr(
-                node,
-                "workeroutput",
-                {},
-            )
-            or {}
-        )
-
-        records = worker_output.get(
-            "appiumfw_records",
-        )
-
-        if records is None:
-            logger.error(
-                "No execution records received | Worker: %s",
-                worker_id,
-            )
-
-            node.config.appiumfw_worker_error = True
-
-            return
-
-        if excel_report_manager is None:
-            node.config.appiumfw_worker_error = True
-
-            logger.error("Controller report manager unavailable")
-
-            return
-
-        try:
-            excel_report_manager.merge_worker_records(records)
-
-            logger.info(
-                "Worker results consolidated | Worker: %s | Records: %s",
-                worker_id,
-                len(records),
-            )
-
-        except Exception:
-            node.config.appiumfw_worker_error = True
-
-            logger.exception(
-                "Worker result consolidation failed | Worker: %s",
-                worker_id,
-            )
-
     # --------------------------------------------------------
     # Generate Excel report
     # --------------------------------------------------------
@@ -920,3 +946,65 @@ def pytest_sessionfinish(session, exitstatus):
             logger.exception("JSON report generation failed")
 
     logger.info("=" * 70)
+
+
+@pytest.hookimpl(optionalhook=True)
+def pytest_testnodedown(node, error):
+
+    worker_id = node.gateway.id
+
+    if error is not None:
+        logger.error(
+            "Worker terminated unexpectedly | Worker: %s | Error: %s",
+            worker_id,
+            error,
+        )
+
+        node.config.appiumfw_worker_error = True
+
+    worker_output = (
+        getattr(
+            node,
+            "workeroutput",
+            {},
+        )
+        or {}
+    )
+
+    records = worker_output.get(
+        "appiumfw_records",
+    )
+
+    if records is None:
+        logger.error(
+            "No execution records received | Worker: %s",
+            worker_id,
+        )
+
+        node.config.appiumfw_worker_error = True
+
+        return
+
+    if excel_report_manager is None:
+        node.config.appiumfw_worker_error = True
+
+        logger.error("Controller report manager unavailable")
+
+        return
+
+    try:
+        excel_report_manager.merge_worker_records(records)
+
+        logger.info(
+            "Worker results consolidated | Worker: %s | Records: %s",
+            worker_id,
+            len(records),
+        )
+
+    except Exception:
+        node.config.appiumfw_worker_error = True
+
+        logger.exception(
+            "Worker result consolidation failed | Worker: %s",
+            worker_id,
+        )

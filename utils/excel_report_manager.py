@@ -32,6 +32,9 @@ class ExcelReportManager:
         "TotalDuration",
         "AttemptHistory",
         "Worker",
+        "Provider",
+        "CloudSessionID",
+        "CloudSessionDetails",
     ]
 
     def __init__(self, collection_only=False):
@@ -228,6 +231,8 @@ class ExcelReportManager:
             str(recording or ""),
         ]
 
+        cloud_details = getattr(item, "cloud_session_details", {})
+        provider = getattr(item.config, "appiumfw_provider", "local")
         history = self.attempts.setdefault(item.nodeid, [])
         history.append(
             {
@@ -239,6 +244,8 @@ class ExcelReportManager:
                 "screenshot": screenshot,
                 "page_source": page_source,
                 "recording": str(recording or ""),
+                "provider": provider,
+                "cloud_session": cloud_details,
             }
         )
         flaky = status == "PASSED" and any(
@@ -253,6 +260,9 @@ class ExcelReportManager:
                 round(sum(attempt["duration"] for attempt in history), 2),
                 json.dumps(history, ensure_ascii=False),
                 get_worker_id(),
+                provider,
+                cloud_details.get("session_id", ""),
+                json.dumps(cloud_details, ensure_ascii=False),
             ]
         )
         if item.nodeid in self.record_indices:

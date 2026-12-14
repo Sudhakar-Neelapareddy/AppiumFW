@@ -34,6 +34,7 @@ class JSONReportManager:
 
         for result in results:
             result["AttemptHistory"] = json.loads(result["AttemptHistory"])
+            result["CloudSessionDetails"] = json.loads(result["CloudSessionDetails"])
 
         return results
 
@@ -141,14 +142,16 @@ class JSONReportManager:
             "framework": "AppiumFW",
             "environment": config.get("framework", "environment"),
             "device": (
-                config.get("android", "device_name")
+                execution_details["devices"][0]
                 if execution_details["execution_mode"] == "sequential"
+                and len(execution_details["devices"]) == 1
                 else None
             ),
             "generated_at": (datetime.now().astimezone().isoformat(timespec="seconds")),
             "pytest_exit_status": int(exit_status),
             "execution": execution_details,
             "summary": self.generate_summary(execution_records),
+            "provider_summary": self.generate_grouped_summary(execution_records, "Provider"),
             "worker_summary": self.generate_grouped_summary(
                 execution_records,
                 "Worker",
