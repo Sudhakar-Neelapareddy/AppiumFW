@@ -1,0 +1,3 @@
+# AI foundation
+
+Independent opt-in CLI; no existing framework files overwritten. Uses Python standard library HTTPS and OpenAI Responses API. No SDK dependency. `python -m ai check` is offline. `AI_ENABLED=true python -m ai smoke` sends one synthetic paid request. Set OPENAI_API_KEY in the environment, never in source. OPENAI_MODEL overrides the configurable default. No app data is sent by the smoke command. Do not send confidential artifacts without authorization and redaction. Input/output limits are per request, not an account spending cap. No automatic retries. Existing Jenkins and run_tests.sh AI guards intentionally remain in place until runtime hooks are implemented. No automatic healing or execution.
