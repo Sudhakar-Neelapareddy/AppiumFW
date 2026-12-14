@@ -86,6 +86,9 @@ pipeline {
         description: 'Enable screen recording'
     )
 
+    booleanParam(name: 'ARCHIVE_EVIDENCE', defaultValue: false,
+                 description: 'Opt in to archiving potentially sensitive runtime evidence')
+
     booleanParam(
         name: 'AI_ENABLED',
         defaultValue: false,
@@ -93,6 +96,8 @@ pipeline {
     )
 }
 
+    // Optional triggers: configure in the Jenkins job after approval.
+    // Static remains the only permitted execution mode.
     options {
 
         timestamps()
@@ -220,6 +225,8 @@ echo "AI Enabled: ${params.AI_ENABLED}"
 
             steps {
 
+                // Fresh checkout prevents stale reports and untracked files.
+                deleteDir()
                 checkout scm
 
                 sh '''
@@ -359,6 +366,11 @@ echo "AI Enabled: ${params.AI_ENABLED}"
 
             steps {
 
+                sh '''
+                    set -eu
+                    mkdir -p artifacts/ci
+                    printf '%s\n' "Build: $BUILD_NUMBER" "Provider: $EXECUTION_PROVIDER" "Mode: static" "Static checks: passed" "Business tests: not executed" > artifacts/ci/static-summary.txt
+                '''
                 echo 'Framework infrastructure validation completed.'
 
                 echo 'Business test execution is currently disabled.'
@@ -376,10 +388,27 @@ echo "AI Enabled: ${params.AI_ENABLED}"
 
             echo "Build URL: ${env.BUILD_URL}"
 
-            archiveArtifacts(
-                artifacts: 'logs/**/*.log',
-                allowEmptyArchive: true
-            )
+            script {
+                if (fileExists('artifacts/ci/static-summary.txt')) {
+                    archiveArtifacts artifacts: 'artifacts/ci/static-summary.txt', fingerprint: true
+                }
+                // Runtime publishers deliberately remain gated until execution is enabled.
+                if (params.EXECUTION_MODE == 'automation' && fileExists('artifacts/ci/runtime-started')) {
+                    if (fileExists('reports/junit/results.xml')) {
+                        junit testResults: 'reports/junit/results.xml'
+                    }
+                    archiveArtifacts artifacts: 'reports/html/**/*.html,reports/excel/**/*.xlsx,reports/json/**/*.json,reports/junit/**/*.xml,reports/allure-results/**,reports/allure-report/**', allowEmptyArchive: true
+                    if (fileExists('reports/html/index.html')) {
+                        publishHTML(target: [reportDir: 'reports/html', reportFiles: 'index.html', reportName: 'HTML Report', keepAll: true, alwaysLinkToLastBuild: false, allowMissing: false])
+                    }
+                    if (fileExists('reports/allure-results')) {
+                        allure results: [[path: 'reports/allure-results']], reportBuildPolicy: 'ALWAYS'
+                    }
+                    if (params.ARCHIVE_EVIDENCE) {
+                        archiveArtifacts artifacts: 'screenshots/**/*.png,recordings/**/*.mp4,reports/page_sources/**/*.xml,logs/**/*.log', allowEmptyArchive: true
+                    }
+                }
+            }
         }
 
         success {

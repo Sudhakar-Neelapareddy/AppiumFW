@@ -102,6 +102,7 @@ PYTEST_ARGS=(
     "--workers=$WORKER_COUNT"
     "--retry=$RETRY_ENABLED"
     "--recording=$RECORDING_ENABLED"
+    "--junitxml=reports/junit/results.xml"
 )
 
 if [[ "$EXECUTION_PROVIDER" == "lambdatest" ]]; then
