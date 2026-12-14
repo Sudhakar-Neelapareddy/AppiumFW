@@ -52,10 +52,7 @@ case "$TEST_SUITE" in
 esac
 
 case "$EXECUTION_PROVIDER" in
-    local) ;;
-    lambdatest)
-        fail "LambdaTest integration is pending."
-        ;;
+    local|lambdatest) ;;
     *)
         fail "Unsupported execution provider."
         ;;
@@ -100,13 +97,19 @@ fi
 PYTEST_ARGS=(
     -m "$MARKER_EXPRESSION"
     "--env=$ENVIRONMENT"
+    "--provider=$EXECUTION_PROVIDER"
     "--parallel=$PARALLEL_ENABLED"
     "--workers=$WORKER_COUNT"
     "--retry=$RETRY_ENABLED"
     "--recording=$RECORDING_ENABLED"
 )
 
-if [[ "$PARALLEL_ENABLED" == "true" ]]; then
+if [[ "$EXECUTION_PROVIDER" == "lambdatest" ]]; then
+    [[ -z "$DEVICE_IDS" ]] || fail "Cloud preview rejects local device IDs."
+    LT_MAX_WORKERS="${LT_MAX_WORKERS:-1}"
+    [[ "$LT_MAX_WORKERS" =~ ^[1-9][0-9]*$ ]] || fail "Invalid cloud worker allowance."
+    [[ "$WORKER_COUNT" -le "$LT_MAX_WORKERS" ]] || fail "Cloud worker allowance exceeded."
+elif [[ "$PARALLEL_ENABLED" == "true" ]]; then
 
     PYTEST_ARGS+=(
         "--device-selection=$DEVICE_SELECTION"

@@ -55,6 +55,12 @@ pipeline {
         description: 'Comma-separated local Android device IDs'
     )
 
+    string(name: 'LT_DEVICE_NAME', defaultValue: 'Pixel 10', trim: true)
+    string(name: 'LT_PLATFORM_VERSION', defaultValue: '16', trim: true)
+    string(name: 'LT_APP_ID', defaultValue: '', trim: true)
+    string(name: 'LT_MAX_WORKERS', defaultValue: '1', trim: true,
+           description: 'Confirmed account concurrency allowance')
+
     booleanParam(
         name: 'PARALLEL_ENABLED',
         defaultValue: false,
@@ -192,7 +198,13 @@ echo "AI Enabled: ${params.AI_ENABLED}"
             }
 
             if (params.EXECUTION_PROVIDER == 'lambdatest') {
-                error('LambdaTest integration is not enabled yet.')
+                if (params.DEVICE_IDS?.trim()) {
+                    error('Cloud execution does not accept local device IDs.')
+                }
+                if (!(params.LT_MAX_WORKERS ==~ /[1-9][0-9]*/) ||
+                    params.WORKER_COUNT.toInteger() > params.LT_MAX_WORKERS.toInteger()) {
+                    error('Worker count exceeds configured cloud allowance.')
+                }
             }
 
             if (params.AI_ENABLED) {
@@ -233,6 +245,7 @@ echo "AI Enabled: ${params.AI_ENABLED}"
                     echo "Git:"
                     git --version
 
+                    if [ "$EXECUTION_PROVIDER" = local ]; then
                     echo "Node.js:"
                     node --version
 
@@ -251,6 +264,7 @@ echo "AI Enabled: ${params.AI_ENABLED}"
                     echo "Android SDK:"
                     test -d "$ANDROID_HOME"
 
+                    fi
                     echo "Environment validation passed."
                 '''
             }
@@ -321,11 +335,24 @@ echo "AI Enabled: ${params.AI_ENABLED}"
 
             steps {
 
-             sh '''
-                set -eu
-
-                 bash scripts/run_tests.sh
-             '''
+                script {
+                    if (params.EXECUTION_PROVIDER == 'lambdatest') {
+                        withCredentials([usernamePassword(
+                            credentialsId: 'appiumfw-lambdatest-credentials',
+                            usernameVariable: 'LT_USERNAME',
+                            passwordVariable: 'LT_ACCESS_KEY'
+                        )]) {
+                            sh '''
+                                set +x
+                                set -eu
+                                .venv/bin/python -c 'from utils.cloud_config_manager import CloudConfigManager; CloudConfigManager.validate_configuration(); print("Cloud configuration validated")'
+                                bash scripts/run_tests.sh
+                            '''
+                        }
+                    } else {
+                        sh 'bash scripts/run_tests.sh'
+                    }
+                }
             }
         }
         stage('Framework Validation Summary') {
