@@ -86,6 +86,11 @@ pipeline {
         description: 'Enable screen recording'
     )
 
+    booleanParam(name: 'EMAIL_NOTIFICATIONS', defaultValue: false,
+                 description: 'Send build status email to approved recipients')
+    string(name: 'EMAIL_RECIPIENTS', defaultValue: '', trim: true,
+           description: 'Comma-separated email addresses; required when notifications enabled')
+
     booleanParam(name: 'ARCHIVE_EVIDENCE', defaultValue: false,
                  description: 'Opt in to archiving potentially sensitive runtime evidence')
 
@@ -96,7 +101,8 @@ pipeline {
     )
 }
 
-    // Optional triggers: configure in the Jenkins job after approval.
+    // Optional cron and SCM polling: configure in the Jenkins job after approval.
+    // Scheduled builds use static defaults; no automatic business execution.
     // Static remains the only permitted execution mode.
     options {
 
@@ -144,6 +150,12 @@ pipeline {
     }
 
     stages {
+
+        stage('Clean Workspace') {
+            steps {
+                deleteDir()
+            }
+        }
 
         stage('Pipeline Initialization') {
 
@@ -212,6 +224,10 @@ echo "AI Enabled: ${params.AI_ENABLED}"
                 }
             }
 
+            if (params.EMAIL_NOTIFICATIONS && !validRecipients(params.EMAIL_RECIPIENTS)) {
+                error('Provide valid comma-separated email recipients.')
+            }
+
             if (params.AI_ENABLED) {
                 error('AI integration is not enabled yet.')
             }
@@ -225,8 +241,7 @@ echo "AI Enabled: ${params.AI_ENABLED}"
 
             steps {
 
-                // Fresh checkout prevents stale reports and untracked files.
-                deleteDir()
+                // Workspace was cleaned before parameter validation.
                 checkout scm
 
                 sh '''
@@ -389,7 +404,7 @@ echo "AI Enabled: ${params.AI_ENABLED}"
             echo "Build URL: ${env.BUILD_URL}"
 
             script {
-                if (fileExists('artifacts/ci/static-summary.txt')) {
+                if (currentBuild.currentResult == 'SUCCESS' && fileExists('artifacts/ci/static-summary.txt')) {
                     archiveArtifacts artifacts: 'artifacts/ci/static-summary.txt', fingerprint: true
                 }
                 // Runtime publishers deliberately remain gated until execution is enabled.
@@ -427,5 +442,33 @@ echo "AI Enabled: ${params.AI_ENABLED}"
 
             echo 'WARNING: Pipeline execution was aborted.'
         }
+
+        cleanup {
+            script {
+                if (params.EMAIL_NOTIFICATIONS && validRecipients(params.EMAIL_RECIPIENTS)) {
+                    def status = currentBuild.currentResult
+                    def previous = currentBuild.previousBuild?.result
+                    def label = status == 'SUCCESS' && (previous in ['FAILURE', 'UNSTABLE']) ? 'RECOVERED' : status
+                    try {
+                        emailext(
+                            to: params.EMAIL_RECIPIENTS,
+                            subject: "[${label}] AppiumFW - Build #${env.BUILD_NUMBER}",
+                            mimeType: 'text/plain',
+                            body: "Status: ${status}\nJob: ${env.JOB_NAME}\nBuild: ${env.BUILD_NUMBER}\nMode: ${params.EXECUTION_MODE}\nProvider: ${params.EXECUTION_PROVIDER}\nEnvironment: ${params.ENVIRONMENT}\nSuite: ${params.TEST_SUITE}\nBuild URL: ${env.BUILD_URL}\n"
+                        )
+                    } catch (Exception ignored) {
+                        echo 'Email notification failed; check Jenkins email configuration.'
+                    }
+                }
+            }
+        }
     }
+}
+
+// Restrict input to simple comma-separated addresses; no headers or recipient macros.
+def validRecipients(String value) {
+    if (!value || value.length() > 1000) {
+        return false
+    }
+    return value ==~ /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}( *, *[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})*/
 }
