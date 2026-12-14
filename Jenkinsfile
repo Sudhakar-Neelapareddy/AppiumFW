@@ -3,6 +3,89 @@ pipeline {
     agent {
         label 'macos && android && appium && local'
     }
+    parameters {
+
+    choice(
+        name: 'EXECUTION_MODE',
+        choices: ['static', 'automation'],
+        description: 'Select framework validation or mobile automation'
+    )
+
+    choice(
+        name: 'ENVIRONMENT',
+        choices: ['qa', 'staging'],
+        description: 'Select application environment'
+    )
+
+    choice(
+        name: 'TEST_SUITE',
+        choices: [
+            'smoke',
+            'sanity',
+            'regression',
+            'functional',
+            'e2e',
+            'all'
+        ],
+        description: 'Select test suite'
+    )
+
+    choice(
+        name: 'EXECUTION_PROVIDER',
+        choices: ['local', 'lambdatest'],
+        description: 'Select local or cloud execution'
+    )
+
+    choice(
+        name: 'DEVICE_TYPE',
+        choices: ['physical', 'emulator', 'auto'],
+        description: 'Select local device type'
+    )
+
+    choice(
+        name: 'DEVICE_SELECTION',
+        choices: ['manual', 'auto'],
+        description: 'Select device allocation strategy'
+    )
+
+    string(
+        name: 'DEVICE_IDS',
+        defaultValue: '',
+        trim: true,
+        description: 'Comma-separated local Android device IDs'
+    )
+
+    booleanParam(
+        name: 'PARALLEL_ENABLED',
+        defaultValue: false,
+        description: 'Enable parallel execution'
+    )
+
+    string(
+        name: 'WORKER_COUNT',
+        defaultValue: '1',
+        trim: true,
+        description: 'Number of parallel workers'
+    )
+
+    booleanParam(
+        name: 'RETRY_ENABLED',
+        defaultValue: false,
+        description: 'Enable controlled test retries'
+    )
+
+    booleanParam(
+        name: 'RECORDING_ENABLED',
+        defaultValue: true,
+        description: 'Enable screen recording'
+    )
+
+    booleanParam(
+        name: 'AI_ENABLED',
+        defaultValue: false,
+        description: 'Reserved for future AI-assisted analysis'
+    )
+}
 
     options {
 
@@ -67,9 +150,59 @@ pipeline {
 
                 echo "Workspace: ${env.WORKSPACE}"
 
+                echo "Execution Mode: ${params.EXECUTION_MODE}"
+
+echo "Environment: ${params.ENVIRONMENT}"
+echo "Test Suite: ${params.TEST_SUITE}"
+echo "Execution Provider: ${params.EXECUTION_PROVIDER}"
+echo "Device Type: ${params.DEVICE_TYPE}"
+echo "Device Selection: ${params.DEVICE_SELECTION}"
+echo "Parallel Enabled: ${params.PARALLEL_ENABLED}"
+echo "Worker Count: ${params.WORKER_COUNT}"
+echo "Retry Enabled: ${params.RETRY_ENABLED}"
+echo "Recording Enabled: ${params.RECORDING_ENABLED}"
+echo "AI Enabled: ${params.AI_ENABLED}"
+
                 echo '========================================'
             }
         }
+
+        stage('Validate Build Parameters') {
+
+    steps {
+
+        script {
+
+            if (params.EXECUTION_MODE != 'static') {
+                error(
+                    'Mobile automation execution is disabled ' +
+                    'until runtime integration is completed.'
+                )
+            }
+
+            if (!(params.WORKER_COUNT ==~ /[1-9][0-9]*/)) {
+                error('WORKER_COUNT must be a positive integer.')
+            }
+
+            if (!params.PARALLEL_ENABLED &&
+                params.WORKER_COUNT != '1') {
+                error(
+                    'Sequential execution requires WORKER_COUNT=1.'
+                )
+            }
+
+            if (params.EXECUTION_PROVIDER == 'lambdatest') {
+                error('LambdaTest integration is not enabled yet.')
+            }
+
+            if (params.AI_ENABLED) {
+                error('AI integration is not enabled yet.')
+            }
+
+            echo 'Build parameter validation passed.'
+        }
+    }
+}
 
         stage('Checkout Source Code') {
 
