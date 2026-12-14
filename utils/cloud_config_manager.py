@@ -62,6 +62,10 @@ class CloudConfigManager:
             "console": config.getboolean("console"),
             "network": config.getboolean("network"),
             "tunnel": config.getboolean("tunnel"),
+            "timezone": config["timezone"],
+            "device_orientation": config["device_orientation"],
+            "idle_timeout": config.getint("idle_timeout"),
+            "queue_timeout": config.getint("queue_timeout"),
         }
 
     @classmethod
