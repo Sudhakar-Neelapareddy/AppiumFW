@@ -91,6 +91,20 @@ class LaptopConfigurationPage(BasePage):
 
         self.logger.info(f"Selected Screen Size: {screen_size}")
 
+    def select_graphics_card(self, option):
+        if option not in (
+            "Graphics Card available",
+            "Graphics Card not available",
+            "Graphics Card not working",
+        ):
+            raise ValueError("Unsupported graphics card option")
+        locator = (
+            AppiumBy.XPATH,
+            f'//*[@resource-id="graphicsCards-{option}"]/parent::*[@clickable="true"]',
+        )
+        self.click(locator)
+        self.logger.info(f"Selected graphics card: {option}")
+
     # Device Functionality
 
     def skip_functional_problems(self):

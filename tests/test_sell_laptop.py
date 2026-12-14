@@ -7,6 +7,7 @@ from pages.laptop_condition_page import LaptopConditionPage
 from pages.laptop_configuration_page import LaptopConfigurationPage
 from pages.laptop_product_page import LaptopProductPage
 from pages.sell_page import SellPage
+from pages.valuation_page import ValuationPage
 from utils.artifact_manager import ArtifactManager
 from utils.logger import get_logger
 from utils.parameterization import load_test_parameters
@@ -21,13 +22,13 @@ pytestmark = [
     pytest.mark.mobile,
     pytest.mark.sell,
     pytest.mark.high,
-    pytest.mark.test_case_id(id="TC_003"),
 ]
 
 
 logger = get_logger("test_sell_laptop")
 
 
+@pytest.mark.test_case_id(id="TC_003")
 @pytest.mark.parametrize(
     "dataset",
     load_test_parameters(
@@ -208,3 +209,95 @@ def test_sell_laptop(cashify_home, dataset):
     logger.info("Final Screenshot captured successfully")
 
     logger.info("\n========== SELL LAPTOP ACTIONS COMPLETED ==========")
+
+
+@pytest.mark.test_case_id(id="TC_022")
+@pytest.mark.parametrize(
+    "dataset",
+    load_test_parameters("TC_022", required_fields=["model_name", "laptop_switches_on"]),
+)
+def test_sell_laptop_not_switching_on(cashify_home, dataset):
+    driver = cashify_home
+    HomePage(driver).click_sell()
+    sell = SellPage(driver)
+    assert sell.is_sell_page_displayed()
+    sell.click_sell_laptop()
+    brands = BrandsPage(driver)
+    assert brands.is_brands_page_displayed()
+    brands.click_samsung()
+    product = LaptopProductPage(driver)
+    assert product.is_product_page_displayed()
+    product.select_model(dataset["model_name"])
+    exact = ExactValuePage(driver)
+    assert exact.is_exact_value_page_displayed()
+    exact.click_get_exact_value()
+    configuration = LaptopConfigurationPage(driver)
+    assert configuration.is_switch_on_page_displayed()
+    configuration.select_switch_on(dataset["laptop_switches_on"])
+    assert configuration.is_configuration_page_displayed()
+    configuration.click_continue()
+    ValuationPage(driver).validate_valuation(dataset["model_name"])
+    assert ArtifactManager.capture_final_screenshot(driver, "sell_laptop_not_switching_on")
+
+
+@pytest.mark.test_case_id(id="TC_023")
+@pytest.mark.parametrize(
+    "dataset",
+    load_test_parameters(
+        "TC_023",
+        required_fields=[
+            "model_name",
+            "laptop_switches_on",
+            "screen_size",
+            "graphics_card",
+            "original_box",
+            "original_charger",
+            "device_age",
+        ],
+    ),
+)
+def test_sell_laptop_without_accessories(cashify_home, dataset):
+    driver = cashify_home
+    HomePage(driver).click_sell()
+    sell = SellPage(driver)
+    assert sell.is_sell_page_displayed(), "Sell page not displayed"
+    sell.click_sell_laptop()
+    brands = BrandsPage(driver)
+    assert brands.is_brands_page_displayed(), "Brands page not displayed"
+    brands.click_samsung()
+    product = LaptopProductPage(driver)
+    assert product.is_product_page_displayed(), "Laptop product page not displayed"
+    product.select_model(dataset["model_name"])
+    exact = ExactValuePage(driver)
+    assert exact.is_exact_value_page_displayed(), "Exact value page not displayed"
+    exact.click_get_exact_value()
+    configuration = LaptopConfigurationPage(driver)
+    condition = LaptopConditionPage(driver)
+    assert configuration.is_switch_on_page_displayed(), "Switch-on question not displayed"
+    configuration.select_switch_on(dataset["laptop_switches_on"])
+    assert configuration.is_configuration_page_displayed(), "Configuration not displayed"
+    configuration.click_continue()
+    assert configuration.is_additional_features_page_displayed(), (
+        "Additional features not displayed"
+    )
+    configuration.select_screen_size(dataset["screen_size"])
+    configuration.select_graphics_card(dataset["graphics_card"])
+    configuration.click_continue()
+    assert configuration.is_functionality_page_displayed(), "Functionality page not displayed"
+    configuration.skip_functional_problems()
+    assert condition.is_screen_condition_page_displayed(), "Screen condition not displayed"
+    condition.select_screen_conditions()
+    condition.click_continue()
+    assert condition.is_accessories_page_displayed(), "Accessories page not displayed"
+    assert dataset["original_box"] is False and dataset["original_charger"] is False
+    condition.select_accessories(
+        original_box=dataset["original_box"], original_charger=dataset["original_charger"]
+    )
+    condition.click_continue()
+    assert condition.is_age_page_displayed(), "Age page not displayed"
+    condition.select_device_age(dataset["device_age"])
+    assert condition.is_physical_condition_page_displayed(), "Physical condition not displayed"
+    condition.select_physical_conditions()
+    condition.click_continue()
+    ValuationPage(driver).validate_valuation(dataset["model_name"])
+    assert ArtifactManager.capture_final_screenshot(driver, "sell_laptop_without_accessories")

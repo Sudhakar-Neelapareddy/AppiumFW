@@ -29,3 +29,15 @@ class ModelPage(BasePage):
         except TimeoutException:
             self.logger.warning(f"Model not found: {model_name}")
             raise
+
+    def select_series(self, series_name):
+        self.click((AppiumBy.ID, f"series-{series_name}"))
+
+    def select_series_model(self, model_name):
+        self.scroll_and_click(
+            (AppiumBy.ID, f"model-{model_name}"),
+            name=model_name,
+            container_locator=(AppiumBy.ID, "sell-brand-product"),
+            max_scrolls=40,
+            stop_at_end=True,
+        )

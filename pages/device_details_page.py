@@ -204,3 +204,16 @@ class DeviceDetailsPage(BasePage):
         self.click(self.CONTINUE_BUTTON)
 
         self.logger.info("Final Continue clicked")
+
+    def select_original_s_pen(self):
+        self.click((AppiumBy.XPATH, '//*[starts-with(@resource-id,"sPen-Original S Pen")]'))
+
+    def select_damage_option(self, resource_id):
+        """Select an option by its captured clickable resource ID."""
+        locator = (AppiumBy.ID, resource_id)
+        self.scroll_and_click(locator, name=resource_id, max_scrolls=8)
+
+    def validate_damage_section(self, heading):
+        self.wait_for_visibility(
+            (AppiumBy.ANDROID_UIAUTOMATOR, f'new UiSelector().text("{heading}")')
+        )

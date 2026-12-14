@@ -15,6 +15,7 @@ class VariantPage(BasePage):
     VARIANT_2TB = (AppiumBy.ANDROID_UIAUTOMATOR, 'new UiSelector().text("2 TB")')
 
     VARIANTS = {
+        "16 GB/1 TB": (AppiumBy.ACCESSIBILITY_ID, "16 GB/1 TB"),
         "256 GB": VARIANT_256GB,
         "512 GB": VARIANT_512GB,
         "1 TB": VARIANT_1TB,

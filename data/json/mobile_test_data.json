@@ -139,5 +139,109 @@
                 "enabled": true
             }
         ]
+    },
+    "TC_013": {
+        "datasets": [
+            {
+                "dataset_id": "default",
+                "model_name": "Samsung Galaxy S26 Ultra",
+                "storage_variant": "16 GB/1 TB",
+                "enabled": true,
+                "series_name": "Galaxy S Series",
+                "device_answers": [
+                    [
+                        "Yes",
+                        0
+                    ],
+                    [
+                        "Yes",
+                        1
+                    ],
+                    [
+                        "Yes",
+                        2
+                    ],
+                    [
+                        "Yes",
+                        3
+                    ],
+                    [
+                        "Yes",
+                        4
+                    ]
+                ],
+                "mobile_age": "3 months - 6 months"
+            }
+        ]
+    },
+    "TC_014": {
+        "datasets": [
+            {
+                "dataset_id": "default",
+                "model_name": "Samsung Galaxy S26 Ultra",
+                "storage_variant": "16 GB/1 TB",
+                "enabled": true,
+                "series_name": "Galaxy S Series",
+                "device_answers": [
+                    [
+                        "Yes",
+                        0
+                    ],
+                    [
+                        "Yes",
+                        1
+                    ],
+                    [
+                        "Yes",
+                        2
+                    ],
+                    [
+                        "No",
+                        3
+                    ],
+                    [
+                        "Yes",
+                        4
+                    ]
+                ],
+                "screen_body_defects": [
+                    "allianceScreenCondition-Broken/scratch on device screen",
+                    "allianceBodyCondition-Scratch/Dent on device body"
+                ],
+                "screen_defects": [
+                    "screenPhysicalCondition-Screen cracked/ glass broken",
+                    "screenPhysicalCondition-More than 2 scratches on screen"
+                ],
+                "body_defects": [
+                    "physicalConditionScratch-More than 2 scratches",
+                    "physicalConditionDent-Major dent(s) or more than 2"
+                ]
+            }
+        ]
+    },
+    "TC_022": {
+        "datasets": [
+            {
+                "dataset_id": "default",
+                "enabled": true,
+                "model_name": "Galaxy Book3 360 Series",
+                "laptop_switches_on": "No"
+            }
+        ]
+    },
+    "TC_023": {
+        "datasets": [
+            {
+                "dataset_id": "default",
+                "enabled": true,
+                "model_name": "Galaxy Book3 360 Series",
+                "laptop_switches_on": "Yes",
+                "screen_size": "14-15 inch",
+                "graphics_card": "Graphics Card available",
+                "original_box": false,
+                "original_charger": false,
+                "device_age": "Between 1 and 3 years"
+            }
+        ]
     }
 }
