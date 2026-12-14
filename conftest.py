@@ -5,7 +5,6 @@ import pytest
 from pytest_metadata.plugin import metadata_key
 from selenium.common.exceptions import InvalidSessionIdException
 
-from components.home_recovery import HomeRecovery
 from config.config_reader import config
 from config.config_reader import config as framework_config
 from driver.driver_factory import create_driver, get_execution_provider
@@ -168,9 +167,9 @@ def driver(request):
 
 
 @pytest.fixture(scope="function")
-def cashify_home(driver):
+def prepared_application(driver):
 
-    logger.info("Preparing Cashify HomePage")
+    logger.info("Preparing application")
 
     app_manager = ApplicationManager(driver)
 
@@ -189,6 +188,14 @@ def cashify_home(driver):
 
         app_manager.bring_to_foreground()
 
+    return driver
+
+
+@pytest.fixture(scope="function")
+def cashify_home(prepared_application):
+    from components.home_recovery import HomeRecovery
+
+    driver = prepared_application
     home_recovery = HomeRecovery(driver)
 
     home_recovery.recover_home()
@@ -261,6 +268,11 @@ def pytest_configure(config):
         overrides = CLIManager.get_overrides(config)
 
         framework_config.apply_overrides(overrides)
+
+        if framework_config.get("framework", "application") != "cashify":
+            raise ValueError(
+                "Only the Cashify test suite is registered; application isolation is pending"
+            )
 
         provider = get_execution_provider(config.getoption("--provider"))
         config.appiumfw_provider = provider

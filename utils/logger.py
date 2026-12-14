@@ -7,7 +7,7 @@ from config.config_reader import config
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-LOG_DIRECTORY = PROJECT_ROOT / "logs"
+LOG_DIRECTORY = PROJECT_ROOT / "logs" / config.get("framework", "application")
 
 LOG_DIRECTORY.mkdir(parents=True, exist_ok=True)
 

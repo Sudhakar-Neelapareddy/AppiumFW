@@ -9,7 +9,7 @@ logger = get_logger("RecordingManager")
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-RECORDING_DIRECTORY = PROJECT_ROOT / "recordings"
+RECORDING_DIRECTORY = PROJECT_ROOT / "recordings" / config.get("framework", "application")
 
 FAILURE_DIRECTORY = RECORDING_DIRECTORY / "failures"
 

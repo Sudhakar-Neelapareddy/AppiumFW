@@ -2,6 +2,8 @@ import os
 from configparser import ConfigParser
 from pathlib import Path
 
+from config.config_reader import config as framework_config
+
 
 class CloudConfigManager:
     PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -52,7 +54,7 @@ class CloudConfigManager:
             ),
             "app_id": os.getenv(
                 "LT_APP_ID",
-                config["app_id"],
+                framework_config.get("application_assets", "cloud_app_id") or config["app_id"],
             ),
             "real_device": config.getboolean("real_device"),
             "build_name": config["build_name"],

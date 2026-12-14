@@ -4,6 +4,7 @@ from config.config_reader import config
 from driver.capabilities import get_android_capabilities
 from driver.device_manager import get_android_version
 from driver.providers.base_provider import BaseDriverProvider
+from utils.application_assets import get_local_apk
 from utils.logger import get_logger
 
 logger = get_logger("LocalDriverProvider")
@@ -36,6 +37,10 @@ def build_driver_options(
         app_activity=app_activity,
         **(ports or {}),
     )
+
+    apk = get_local_apk()
+    if apk is not None:
+        options.app = str(apk)
 
     options.no_reset = config.get_boolean("android", "no_reset")
 

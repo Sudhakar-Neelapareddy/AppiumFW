@@ -1,0 +1,19 @@
+[android]
+app_package = com.example.app
+app_activity = com.example.app.MainActivity
+
+[application_assets]
+local_apk =
+cloud_app_id =
+
+[test_data]
+source = json
+json_file = mobile_test_data.json
+excel_file = mobile_test_data.xlsx
+excel_sheet = TestData
+
+[json]
+test_data_directory = data/example/json
+
+[excel]
+test_data_directory = data/example/test_data

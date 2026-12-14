@@ -7,7 +7,7 @@ DEVICE_IDS="${DEVICE_IDS:-}"
 DEVICE_SELECTION="${DEVICE_SELECTION:-manual}"
 PARALLEL_ENABLED="${PARALLEL_ENABLED:-false}"
 WORKER_COUNT="${WORKER_COUNT:-1}"
-APP_PACKAGE="${APP_PACKAGE:-com.reglobe.cashify}"
+APP_PACKAGE="${APP_PACKAGE:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && "${PYTHON_BIN:-python3}" -c 'from config.config_reader import config; print(config.get("android", "app_package"))')}"
 
 fail() {
     echo "[ERROR] $*" >&2

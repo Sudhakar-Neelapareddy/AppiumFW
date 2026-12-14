@@ -6,7 +6,7 @@ from utils.exceptions import ConfigurationError
 
 class ConfigValidator:
     @staticmethod
-    def validate():
+    def validate(provider="local"):
 
         required_settings = [
             ("framework", "environment"),
@@ -19,6 +19,13 @@ class ConfigValidator:
             ("test_data", "source"),
         ]
 
+        if provider == "lambdatest":
+            required_settings = [
+                (section, key)
+                for section, key in required_settings
+                if section not in ("android", "appium")
+            ]
+
         for section, key in required_settings:
             value = config.get(section, key)
 
@@ -28,18 +35,19 @@ class ConfigValidator:
                     operation="Configuration validation",
                 )
 
-        server_url = config.get(
-            "appium",
-            "server_url",
-        )
-
-        parsed_url = urlparse(server_url)
-
-        if parsed_url.scheme not in ("http", "https") or not parsed_url.hostname:
-            raise ConfigurationError(
-                message="Invalid Appium server URL",
-                operation="Configuration validation",
+        if provider == "local":
+            server_url = config.get(
+                "appium",
+                "server_url",
             )
+
+            parsed_url = urlparse(server_url)
+
+            if parsed_url.scheme not in ("http", "https") or not parsed_url.hostname:
+                raise ConfigurationError(
+                    message="Invalid Appium server URL",
+                    operation="Configuration validation",
+                )
 
         log_level = config.get(
             "framework",

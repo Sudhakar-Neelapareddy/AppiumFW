@@ -11,6 +11,7 @@ PYTHON_BIN="${PYTHON_BIN:-$PROJECT_ROOT/.venv/bin/python}"
 
 EXECUTION_MODE="${EXECUTION_MODE:-static}"
 ENVIRONMENT="${ENVIRONMENT:-qa}"
+APPLICATION="${APPLICATION:-cashify}"
 TEST_SUITE="${TEST_SUITE:-smoke}"
 EXECUTION_PROVIDER="${EXECUTION_PROVIDER:-local}"
 
@@ -88,6 +89,8 @@ fi
 [[ -x "$PYTHON_BIN" ]] ||
     fail "Python executable not found: $PYTHON_BIN"
 
+[[ "$APPLICATION" == "cashify" ]] || fail "Only Cashify suite is registered."
+
 if [[ "$TEST_SUITE" == "all" ]]; then
     MARKER_EXPRESSION="mobile and not framework"
 else
@@ -96,13 +99,14 @@ fi
 
 PYTEST_ARGS=(
     -m "$MARKER_EXPRESSION"
+    "--app=$APPLICATION"
     "--env=$ENVIRONMENT"
     "--provider=$EXECUTION_PROVIDER"
     "--parallel=$PARALLEL_ENABLED"
     "--workers=$WORKER_COUNT"
     "--retry=$RETRY_ENABLED"
     "--recording=$RECORDING_ENABLED"
-    "--junitxml=reports/junit/results.xml"
+    "--junitxml=reports/$APPLICATION/junit/results.xml"
 )
 
 if [[ "$EXECUTION_PROVIDER" == "lambdatest" ]]; then
@@ -141,6 +145,7 @@ echo "Automation Execution Configuration"
 echo "========================================"
 echo "Execution Mode     : $EXECUTION_MODE"
 echo "Environment        : $ENVIRONMENT"
+echo "Application        : $APPLICATION"
 echo "Test Suite         : $TEST_SUITE"
 echo "Execution Provider : $EXECUTION_PROVIDER"
 echo "Device Type        : $DEVICE_TYPE"

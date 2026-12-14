@@ -16,7 +16,13 @@ class ExcelReader:
 
         data_directory = config.get("excel", "test_data_directory")
 
-        self.file_path = PROJECT_ROOT / data_directory / file_name
+        base_directory = (PROJECT_ROOT / data_directory).resolve()
+        self.file_path = (base_directory / file_name).resolve()
+        if not self.file_path.is_relative_to(base_directory):
+            raise TestDataError(
+                message="Excel file must be inside the test data directory",
+                operation="ExcelReader initialization",
+            )
 
         self.sheet_name = sheet_name or config.get("excel", "default_sheet")
 

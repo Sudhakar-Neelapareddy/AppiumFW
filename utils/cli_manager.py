@@ -8,6 +8,13 @@ class CLIManager:
         )
 
         group.addoption(
+            "--app",
+            action="store",
+            default=None,
+            help="Application profile name",
+        )
+
+        group.addoption(
             "--env",
             action="store",
             choices=["qa", "staging"],
@@ -176,10 +183,19 @@ class CLIManager:
             help="Comma-separated Android device IDs",
         )
 
+        group.addoption(
+            "--provider",
+            action="store",
+            choices=["local", "lambdatest"],
+            default=None,
+            help="Select local or LambdaTest execution provider",
+        )
+
     @staticmethod
     def get_overrides(pytest_config):
 
         option_mapping = {
+            "--app": ("framework", "application"),
             "--env": ("framework", "environment"),
             "--device": ("android", "device_name"),
             "--appium-url": ("appium", "server_url"),

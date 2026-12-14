@@ -1,4 +1,6 @@
 import configparser
+import os
+import re
 from pathlib import Path
 
 
@@ -13,7 +15,7 @@ class ConfigReader:
 
         self.load_configuration()
 
-    def load_configuration(self, environment=None):
+    def load_configuration(self, environment=None, application=None):
 
         parser = configparser.ConfigParser()
 
@@ -46,6 +48,17 @@ class ConfigReader:
             encoding="utf-8",
         )
 
+        selected_application = (
+            application or os.getenv("APPLICATION") or parser.get("framework", "application")
+        )
+        if not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", selected_application):
+            raise ValueError("Invalid application profile name")
+        profile = self.project_root / "config" / "applications" / f"{selected_application}.ini"
+        if not profile.is_file():
+            raise ValueError(f"Unknown application profile: {selected_application}")
+        parser.read(profile, encoding="utf-8")
+        parser.set("framework", "application", selected_application)
+
         parser.set(
             "framework",
             "environment",
@@ -58,7 +71,9 @@ class ConfigReader:
 
         environment = overrides.get(("framework", "environment"))
 
-        self.load_configuration(environment=environment)
+        self.load_configuration(
+            environment=environment, application=overrides.get(("framework", "application"))
+        )
 
         for (section, key), value in overrides.items():
             if not self.config.has_option(section, key):

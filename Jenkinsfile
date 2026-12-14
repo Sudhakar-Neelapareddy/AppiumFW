@@ -12,6 +12,12 @@ pipeline {
     )
 
     choice(
+        name: 'APPLICATION',
+        choices: ['cashify'],
+        description: 'Registered application test suite'
+    )
+
+    choice(
         name: 'ENVIRONMENT',
         choices: ['qa', 'staging'],
         description: 'Select application environment'
@@ -146,7 +152,6 @@ pipeline {
 
         APPIUM_STARTUP_TIMEOUT = '60'
 
-        APP_PACKAGE = 'com.reglobe.cashify'
     }
 
     stages {
@@ -409,18 +414,18 @@ echo "AI Enabled: ${params.AI_ENABLED}"
                 }
                 // Runtime publishers deliberately remain gated until execution is enabled.
                 if (params.EXECUTION_MODE == 'automation' && fileExists('artifacts/ci/runtime-started')) {
-                    if (fileExists('reports/junit/results.xml')) {
-                        junit testResults: 'reports/junit/results.xml'
+                    if (fileExists('reports/cashify/junit/results.xml')) {
+                        junit testResults: 'reports/cashify/junit/results.xml'
                     }
-                    archiveArtifacts artifacts: 'reports/html/**/*.html,reports/excel/**/*.xlsx,reports/json/**/*.json,reports/junit/**/*.xml,reports/allure-results/**,reports/allure-report/**', allowEmptyArchive: true
-                    if (fileExists('reports/html/index.html')) {
-                        publishHTML(target: [reportDir: 'reports/html', reportFiles: 'index.html', reportName: 'HTML Report', keepAll: true, alwaysLinkToLastBuild: false, allowMissing: false])
+                    archiveArtifacts artifacts: 'reports/cashify/html/**/*.html,reports/cashify/excel/**/*.xlsx,reports/cashify/json/**/*.json,reports/cashify/junit/**/*.xml,reports/cashify/allure-results/**,reports/cashify/allure-report/**', allowEmptyArchive: true
+                    if (fileExists('reports/cashify/html/index.html')) {
+                        publishHTML(target: [reportDir: 'reports/cashify/html', reportFiles: 'index.html', reportName: 'HTML Report', keepAll: true, alwaysLinkToLastBuild: false, allowMissing: false])
                     }
-                    if (fileExists('reports/allure-results')) {
-                        allure results: [[path: 'reports/allure-results']], reportBuildPolicy: 'ALWAYS'
+                    if (fileExists('reports/cashify/allure-results')) {
+                        allure results: [[path: 'reports/cashify/allure-results']], reportBuildPolicy: 'ALWAYS'
                     }
                     if (params.ARCHIVE_EVIDENCE) {
-                        archiveArtifacts artifacts: 'screenshots/**/*.png,recordings/**/*.mp4,reports/page_sources/**/*.xml,logs/**/*.log', allowEmptyArchive: true
+                        archiveArtifacts artifacts: 'screenshots/**/*.png,recordings/**/*.mp4,reports/cashify/page_sources/**/*.xml,logs/**/*.log', allowEmptyArchive: true
                     }
                 }
             }

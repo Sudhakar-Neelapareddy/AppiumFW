@@ -3,6 +3,7 @@ from pathlib import Path
 import allure
 
 from config.config_reader import config
+from utils.cloud_config_manager import CloudConfigManager
 from utils.logger import get_logger, get_worker_id
 
 logger = get_logger("AllureReportManager")
@@ -52,11 +53,13 @@ class AllureReportManager:
 
         directory = cls._resolve_directory("results_directory")
 
-        expected_directory = cls.PROJECT_ROOT / "reports" / "allure-results"
+        expected_directory = (
+            cls.PROJECT_ROOT / "reports" / config.get("framework", "application") / "allure-results"
+        )
 
         if directory != expected_directory:
             raise ValueError(
-                "Allure results must use the dedicated reports/allure-results directory"
+                "Allure results must use the dedicated reports/<application>/allure-results directory"
             )
 
         directory.mkdir(
@@ -71,11 +74,13 @@ class AllureReportManager:
 
         directory = cls._resolve_directory("report_directory")
 
-        expected_directory = cls.PROJECT_ROOT / "reports" / "allure-report"
+        expected_directory = (
+            cls.PROJECT_ROOT / "reports" / config.get("framework", "application") / "allure-report"
+        )
 
         if directory != expected_directory:
             raise ValueError(
-                "Allure dashboard must use the dedicated reports/allure-report directory"
+                "Allure dashboard must use the dedicated reports/<application>/allure-report directory"
             )
 
         directory.mkdir(
@@ -213,7 +218,7 @@ class AllureReportManager:
     # ========================================================
 
     @classmethod
-    def generate_environment_properties(cls):
+    def generate_environment_properties(cls, provider="local"):
 
         if get_worker_id() != "master":
             logger.debug("Environment properties generation delegated to controller")
@@ -285,6 +290,20 @@ class AllureReportManager:
             properties["Device.Selection"] = config.get(
                 "parallel",
                 "device_selection",
+            )
+
+        properties["Execution.Provider"] = provider
+        if provider == "lambdatest":
+            cloud = CloudConfigManager.get_configuration()
+            properties.update(
+                {
+                    "Application": cloud["app_id"],
+                    "Device": cloud["device_name"],
+                    "Platform": cloud["platform_name"],
+                    "Android.Version": cloud["platform_version"],
+                    "Appium.Server": "LambdaTest cloud hub",
+                    "Automation.Engine": cloud["automation_name"],
+                }
             )
 
         file_path = cls.get_results_directory() / "environment.properties"

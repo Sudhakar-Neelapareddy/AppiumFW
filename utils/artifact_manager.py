@@ -4,17 +4,24 @@ from datetime import datetime
 from pathlib import Path
 from uuid import uuid4
 
+from config.config_reader import config
 from utils.logger import get_logger, get_worker_id
 
 logger = get_logger("ArtifactManager")
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-SCREENSHOT_DIRECTORY = PROJECT_ROOT / "screenshots" / "failures"
+SCREENSHOT_DIRECTORY = (
+    PROJECT_ROOT / "screenshots" / config.get("framework", "application") / "failures"
+)
 
-FINAL_SCREENSHOT_DIRECTORY = PROJECT_ROOT / "screenshots" / "success"
+FINAL_SCREENSHOT_DIRECTORY = (
+    PROJECT_ROOT / "screenshots" / config.get("framework", "application") / "success"
+)
 
-PAGE_SOURCE_DIRECTORY = PROJECT_ROOT / "reports" / "page_sources"
+PAGE_SOURCE_DIRECTORY = (
+    PROJECT_ROOT / "reports" / config.get("framework", "application") / "page_sources"
+)
 
 
 class ArtifactManager:
