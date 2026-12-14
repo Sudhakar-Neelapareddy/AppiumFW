@@ -317,7 +317,17 @@ echo "AI Enabled: ${params.AI_ENABLED}"
                 '''
             }
         }
+        stage('Prepare Automation Execution') {
 
+            steps {
+
+             sh '''
+                set -eu
+
+                 bash scripts/run_tests.sh
+             '''
+            }
+        }
         stage('Framework Validation Summary') {
 
             steps {
