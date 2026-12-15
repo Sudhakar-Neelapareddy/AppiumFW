@@ -218,7 +218,7 @@ class AllureReportManager:
     # ========================================================
 
     @classmethod
-    def generate_environment_properties(cls, provider="local"):
+    def generate_environment_properties(cls, provider="local", suite="custom"):
 
         if get_worker_id() != "master":
             logger.debug("Environment properties generation delegated to controller")
@@ -293,6 +293,7 @@ class AllureReportManager:
             )
 
         properties["Execution.Provider"] = provider
+        properties["Test.Suite"] = suite
         if provider == "lambdatest":
             cloud = CloudConfigManager.get_configuration()
             properties.update(

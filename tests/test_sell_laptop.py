@@ -13,8 +13,6 @@ from utils.logger import get_logger
 from utils.parameterization import load_test_parameters
 
 pytestmark = [
-    pytest.mark.smoke,
-    pytest.mark.sanity,
     pytest.mark.regression,
     pytest.mark.functional,
     pytest.mark.e2e,
@@ -28,6 +26,8 @@ pytestmark = [
 logger = get_logger("test_sell_laptop")
 
 
+@pytest.mark.smoke
+@pytest.mark.sanity
 @pytest.mark.test_case_id(id="TC_003")
 @pytest.mark.parametrize(
     "dataset",

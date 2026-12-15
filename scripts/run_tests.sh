@@ -48,7 +48,7 @@ case "$ENVIRONMENT" in
 esac
 
 case "$TEST_SUITE" in
-    smoke|sanity|regression|functional|e2e|all) ;;
+    smoke|sanity|regression|functional|e2e|positive|negative|home|sell|buy|repair|search|location|validation|framework|all) ;;
     *) fail "Unsupported test suite: $TEST_SUITE" ;;
 esac
 
@@ -91,14 +91,8 @@ fi
 
 [[ "$APPLICATION" == "cashify" ]] || fail "Only Cashify suite is registered."
 
-if [[ "$TEST_SUITE" == "all" ]]; then
-    MARKER_EXPRESSION="mobile and not framework"
-else
-    MARKER_EXPRESSION="mobile and $TEST_SUITE and not framework"
-fi
-
 PYTEST_ARGS=(
-    -m "$MARKER_EXPRESSION"
+    "--suite=$TEST_SUITE"
     "--app=$APPLICATION"
     "--env=$ENVIRONMENT"
     "--provider=$EXECUTION_PROVIDER"

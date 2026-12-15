@@ -118,6 +118,7 @@ class JSONReportManager:
         headers,
         records,
         exit_status,
+        suite="custom",
     ):
 
         if not self.enabled:
@@ -140,6 +141,7 @@ class JSONReportManager:
 
         report_data = {
             "framework": "AppiumFW",
+            "suite": suite,
             "environment": config.get("framework", "environment"),
             "device": (
                 execution_details["devices"][0]

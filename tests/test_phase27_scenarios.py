@@ -2,7 +2,12 @@
 
 import pytest
 
-pytestmark = [pytest.mark.mobile, pytest.mark.functional, pytest.mark.regression]
+pytestmark = [
+    pytest.mark.mobile,
+    pytest.mark.functional,
+    pytest.mark.regression,
+    pytest.mark.deferred,
+]
 
 
 @pytest.mark.buy

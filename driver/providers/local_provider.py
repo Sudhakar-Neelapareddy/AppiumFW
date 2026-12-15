@@ -2,7 +2,7 @@ from appium import webdriver
 
 from config.config_reader import config
 from driver.capabilities import get_android_capabilities
-from driver.device_manager import get_android_version
+from driver.device_manager import get_android_version, resolve_launcher_activity
 from driver.providers.base_provider import BaseDriverProvider
 from utils.application_assets import get_local_apk
 from utils.logger import get_logger
@@ -26,6 +26,10 @@ def build_driver_options(
     app_package = config.get("android", "app_package")
     app_activity = config.get("android", "app_activity")
 
+    if app_activity.strip().lower() == "auto":
+        app_activity = resolve_launcher_activity(device_name, app_package)
+
+    logger.info("Launcher activity: %s", app_activity)
     logger.info("Device: %s", device_name)
     logger.info("Android version: %s", platform_version)
     logger.info("Application package: %s", app_package)

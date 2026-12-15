@@ -31,6 +31,16 @@ pipeline {
             'regression',
             'functional',
             'e2e',
+            'positive',
+            'negative',
+            'home',
+            'sell',
+            'buy',
+            'repair',
+            'search',
+            'location',
+            'validation',
+            'framework',
             'all'
         ],
         description: 'Select test suite'

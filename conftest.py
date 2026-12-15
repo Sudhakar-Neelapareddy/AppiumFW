@@ -32,6 +32,7 @@ from utils.parallel_execution_manager import (
 )
 from utils.recording_manager import RecordingManager
 from utils.retry_manager import RetryManager
+from utils.suite_manager import matches_suite
 from utils.test_data_manager import TestDataManager
 
 logger = get_logger("PytestExecution")
@@ -66,6 +67,8 @@ def driver(request):
         logger.exception("Appium driver initialization failed")
         raise
 
+    request.node.active_appium_driver = appium_driver
+    request.addfinalizer(lambda: setattr(request.node, "active_appium_driver", None))
     cloud_session = getattr(appium_driver, "cloud_session_manager", None)
     recording_manager = None
 
@@ -276,6 +279,15 @@ def pytest_configure(config):
 
         provider = get_execution_provider(config.getoption("--provider"))
         config.appiumfw_provider = provider
+        if config.option.collectonly:
+            # Discovery must not initialize runtime reporters or cloud sessions.
+            config.option.htmlpath = None
+            config.option.allure_report_dir = None
+            config.option.clean_alluredir = False
+            config.option.xmlpath = None
+            config.option.numprocesses = 0
+            config.option.tx = []
+            return
         if provider == "lambdatest":
             if framework_config.get_boolean("parallel", "enabled"):
                 raise ValueError("Cloud parallel execution is not enabled yet")
@@ -334,6 +346,7 @@ def pytest_configure(config):
 
         pytest_metadata(metadata)
         metadata.update(provider_metadata(provider))
+        metadata["Test Suite"] = config.getoption("--suite") or "custom"
 
         logger.info("Runtime configuration initialized successfully")
 
@@ -551,6 +564,10 @@ def pytest_sessionstart(session):
 
     global excel_report_manager
 
+    if session.config.option.collectonly:
+        excel_report_manager = None
+        return
+
     logger.info("=" * 70)
 
     logger.info("AUTOMATION TEST SESSION STARTED")
@@ -579,7 +596,8 @@ def pytest_sessionstart(session):
 
     try:
         AllureReportManager.generate_environment_properties(
-            provider=session.config.appiumfw_provider
+            provider=session.config.appiumfw_provider,
+            suite=session.config.getoption("--suite") or "custom",
         )
 
     except Exception:
@@ -591,6 +609,17 @@ def pytest_sessionstart(session):
 # ============================================================
 # PYTEST COLLECTION HOOK
 # ============================================================
+
+
+def pytest_collection_modifyitems(config, items):
+    suite = config.getoption("--suite")
+    if suite is None:
+        return
+    selected = [item for item in items if matches_suite(item, suite)]
+    deselected = [item for item in items if not matches_suite(item, suite)]
+    items[:] = selected
+    if deselected:
+        config.hook.pytest_deselected(items=deselected)
 
 
 def pytest_collection_finish(session):
@@ -636,6 +665,7 @@ def pytest_runtest_setup(item):
         "rep_teardown",
         "recording_path",
         "cloud_session_details",
+        "active_appium_driver",
     ):
         if hasattr(item, attribute):
             delattr(item, attribute)
@@ -710,7 +740,7 @@ def pytest_runtest_makereport(item, call):
 
     if report.failed:
         try:
-            appium_driver = item.funcargs.get("driver")
+            appium_driver = getattr(item, "active_appium_driver", None)
 
             if appium_driver is not None:
                 artifacts = ArtifactManager.capture_failure(
@@ -880,6 +910,9 @@ def pytest_runtest_logfinish(nodeid, location):
 
 def pytest_sessionfinish(session, exitstatus):
 
+    if session.config.option.collectonly:
+        return
+
     if hasattr(session.config, "workerinput"):
         if excel_report_manager is not None:
             session.config.workeroutput["appiumfw_records"] = excel_report_manager.export_records()
@@ -946,6 +979,7 @@ def pytest_sessionfinish(session, exitstatus):
                 headers=excel_report_manager.HEADERS,
                 records=excel_report_manager.records,
                 exit_status=exitstatus,
+                suite=session.config.getoption("--suite") or "custom",
             )
 
             if json_report_path is not None:

@@ -13,8 +13,6 @@ from utils.logger import get_logger
 from utils.parameterization import load_test_parameters
 
 pytestmark = [
-    pytest.mark.smoke,
-    pytest.mark.sanity,
     pytest.mark.regression,
     pytest.mark.functional,
     pytest.mark.e2e,
@@ -28,6 +26,8 @@ pytestmark = [
 logger = get_logger("test_sell_phone")
 
 
+@pytest.mark.smoke
+@pytest.mark.sanity
 @pytest.mark.test_case_id(id="TC_002")
 @pytest.mark.parametrize(
     "dataset",
@@ -178,6 +178,7 @@ def test_sell_phone(cashify_home, dataset):
     logger.info("\n========== SELL PHONE ACTIONS COMPLETED ==========")
 
 
+@pytest.mark.sanity
 @pytest.mark.test_case_id(id="TC_013")
 @pytest.mark.parametrize(
     "dataset",

@@ -161,3 +161,36 @@ def get_available_device_count():
     """Return the number of available Android devices."""
 
     return len(get_connected_devices())
+
+
+def resolve_launcher_activity(device_id, app_package):
+    """Resolve the enabled launcher component on the assigned Android device."""
+    output = execute_adb_command(
+        [
+            "-s",
+            device_id,
+            "shell",
+            "cmd",
+            "package",
+            "resolve-activity",
+            "--brief",
+            "-a",
+            "android.intent.action.MAIN",
+            "-c",
+            "android.intent.category.LAUNCHER",
+            app_package,
+        ]
+    )
+    for line in reversed(output.splitlines()):
+        package, separator, activity = line.strip().partition("/")
+        if (
+            separator
+            and package == app_package
+            and activity
+            and not any(c.isspace() for c in activity)
+        ):
+            return package + activity if activity.startswith(".") else activity
+    raise RuntimeError(
+        f"No launcher resolved for {app_package} on {device_id}; "
+        "configure app_activity explicitly if installing an APK"
+    )

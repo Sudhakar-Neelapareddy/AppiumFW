@@ -1,3 +1,6 @@
+from utils.suite_manager import SUITES
+
+
 class CLIManager:
     @staticmethod
     def register_options(parser):
@@ -6,6 +9,8 @@ class CLIManager:
             "AppiumFW",
             "Mobile Automation Framework Options",
         )
+
+        group.addoption("--suite", choices=SUITES, default=None, help="Select an active test suite")
 
         group.addoption(
             "--app",

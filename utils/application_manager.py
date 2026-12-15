@@ -1,3 +1,4 @@
+from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.support.ui import WebDriverWait
 
 from config.config_reader import config
@@ -5,6 +6,10 @@ from utils.exceptions import ApplicationLifecycleError
 from utils.logger import get_logger
 
 logger = get_logger("ApplicationManager")
+
+
+class ApplicationStateTimeout(ApplicationLifecycleError):
+    """The driver responded, but the expected application state was not reached."""
 
 
 class ApplicationManager:
@@ -126,14 +131,14 @@ class ApplicationManager:
 
             return True
 
-        except Exception as error:
+        except TimeoutException as error:
             logger.exception(
                 "Application state validation failed | Expected: %s | Last observed: %s",
                 expected_state,
                 last_state,
             )
 
-            raise ApplicationLifecycleError(
+            raise ApplicationStateTimeout(
                 message=(
                     f"Application did not reach state {expected_state}. "
                     f"Last observed state: {last_state}"
@@ -223,7 +228,7 @@ class ApplicationManager:
 
                     return True
 
-                except ApplicationLifecycleError:
+                except ApplicationStateTimeout:
                     if attempt == 2:
                         raise
 
