@@ -12,6 +12,10 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from ai.advanced import read_json, save_draft
 from ai.provider import AIError
+from defect_tracking.details import description_for
+from defect_tracking.providers import extra_headers, extra_identifier, prepare_extra
+from defect_tracking.receipts import ticket_url
+from defect_tracking.submission_details import enrich
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -31,10 +35,7 @@ def prepare(tracker, draft, index, project, site, assignee=None):
     if item.get("diagnostic") is not False or item.get("flaky") is not False:
         raise AIError("Diagnostic or flaky drafts cannot be submitted")
     title = str(item.get("title", "Investigate failure"))[:180]
-    description = (
-        "Unconfirmed automation failure. QA reproduction required.\nTest case: "
-        + str(item.get("test_case_id", "unknown"))[:100]
-    )
+    description = description_for(item)
     if tracker == "jira":
         url = f"https://{site}.atlassian.net/rest/api/3/issue"
         fields = {
@@ -61,8 +62,8 @@ def prepare(tracker, draft, index, project, site, assignee=None):
         if assignee:
             payload.append({"op": "add", "path": "/fields/System.AssignedTo", "value": assignee})
     else:
-        raise AIError("Unsupported tracker")
-    return {"tracker": tracker, "url": url, "payload": payload}
+        url, payload = prepare_extra(tracker, site, project, title, description, assignee)
+    return enrich({"tracker": tracker, "url": url, "payload": payload}, item)
 
 
 def submit(
@@ -86,14 +87,19 @@ def submit(
         or decision.get("sha256") != hashlib.sha256(preview_path.read_bytes()).hexdigest()
     ):
         raise AIError("Approval does not match submission preview")
-    if tracker == "jira":
-        user, token = os.getenv("JIRA_EMAIL", ""), os.getenv("JIRA_API_TOKEN", "")
-        content_type = "application/json"
+    content_type = "application/json"
+    if tracker in {"jira", "azure"}:
+        if tracker == "jira":
+            user, token = os.getenv("JIRA_EMAIL", ""), os.getenv("JIRA_API_TOKEN", "")
+        else:
+            user, token = "", os.getenv("AZURE_DEVOPS_PAT", "")
+            content_type = "application/json-patch+json"
+        if not token or (tracker == "jira" and not user):
+            raise AIError("Tracker credentials missing")
+        auth = base64.b64encode(f"{user}:{token}".encode()).decode()
+        headers = {"Authorization": f"Basic {auth}"}
     else:
-        user, token = "", os.getenv("AZURE_DEVOPS_PAT", "")
-        content_type = "application/json-patch+json"
-    if not token or (tracker == "jira" and not user):
-        raise AIError("Tracker credentials missing")
+        headers = extra_headers(tracker)
     fingerprint = hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest()
     output.mkdir(parents=True, exist_ok=True)
     ledger = Path(output) / f"submission_{fingerprint}.json"
@@ -102,12 +108,24 @@ def submit(
             json.dump({"status": "attempted", "fingerprint": fingerprint}, file)
     except FileExistsError:
         raise AIError("Submission already attempted; reconcile tracker before retry") from None
-    auth = base64.b64encode(f"{user}:{token}".encode()).decode()
+    if plan.get("defect_fingerprint"):
+        scope = hashlib.sha256(
+            json.dumps([tracker, site, project, plan["defect_fingerprint"]]).encode()
+        ).hexdigest()
+        guard = Path(output) / f"defect_guard_{scope}.json"
+        try:
+            with guard.open("x", encoding="utf-8") as file:
+                json.dump({"submission": ledger.name}, file)
+        except FileExistsError:
+            ledger.unlink()
+            raise AIError(
+                "Matching local defect already attempted; reconcile before retry"
+            ) from None
     request = Request(
         plan["url"],
         data=json.dumps(plan["payload"]).encode(),
         headers={
-            "Authorization": f"Basic {auth}",
+            **headers,
             "Content-Type": content_type,
             "Accept": "application/json",
         },
@@ -116,11 +134,27 @@ def submit(
     try:
         with build_opener(NoRedirect()).open(request, timeout=30) as response:
             result = json.loads(response.read(1_000_000))
-        identifier = result.get("key") if tracker == "jira" else result.get("id")
+        identifier = (
+            result.get("key")
+            if tracker == "jira"
+            else result.get("id")
+            if tracker == "azure"
+            else extra_identifier(tracker, result)
+        )
         if not identifier:
             raise AIError("Tracker response missing ID; reconcile manually")
         ledger.write_text(
-            json.dumps({"status": "created", "id": identifier, "fingerprint": fingerprint}),
+            json.dumps(
+                {
+                    "status": "created",
+                    "id": identifier,
+                    "fingerprint": fingerprint,
+                    "tracker": tracker,
+                    "site": site,
+                    "project": project,
+                    "url": ticket_url(tracker, site, project, identifier),
+                }
+            ),
             encoding="utf-8",
         )
     except (HTTPError, URLError, TimeoutError, OSError, ValueError):

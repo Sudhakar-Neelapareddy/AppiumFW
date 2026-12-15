@@ -215,6 +215,7 @@ if [[ ${#reports[@]} == 1 ]]; then
 else
     echo "WARNING: Expected one execution JSON; skipping local summaries."
 fi
+"$PYTHON_BIN" -m defect_tracking.ci || echo "WARNING: Defect Excel export skipped or failed (test status unchanged)."
 html=(reports/"$APPLICATION"/html/execution_results_*.html)
 if [[ ${#html[@]} == 1 ]]; then
     cp "${html[0]}" "reports/$APPLICATION/html/index.html"

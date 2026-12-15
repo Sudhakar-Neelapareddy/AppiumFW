@@ -364,6 +364,7 @@ echo "AI Enabled: ${params.AI_ENABLED}"
                         tests \
                         utils \
                         ai \
+                        defect_tracking \
                         diagnostics \
                         conftest.py
 
@@ -462,7 +463,7 @@ echo "AI Enabled: ${params.AI_ENABLED}"
                         junit testResults: 'reports/cashify/junit/results.xml'
                     }
                     if (params.ARCHIVE_EVIDENCE) {
-                    archiveArtifacts artifacts: 'reports/ai_drafts/**/*.json,reports/cashify/ai/**,reports/cashify/html/**/*.html,reports/cashify/excel/**/*.xlsx,reports/cashify/json/**/*.json,reports/cashify/junit/**/*.xml,reports/cashify/allure-results/**,reports/cashify/allure-report/**', allowEmptyArchive: true
+                    archiveArtifacts artifacts: 'reports/defect_tracking/**/*.xlsx,reports/ai_drafts/**/*.json,reports/cashify/ai/**,reports/cashify/html/**/*.html,reports/cashify/excel/**/*.xlsx,reports/cashify/json/**/*.json,reports/cashify/junit/**/*.xml,reports/cashify/allure-results/**,reports/cashify/allure-report/**', allowEmptyArchive: true
                     if (fileExists('reports/cashify/html/index.html')) {
                         publishHTML(target: [reportDir: 'reports/cashify/html', reportFiles: 'index.html', reportName: 'HTML Report', keepAll: true, alwaysLinkToLastBuild: false, allowMissing: false])
                     }

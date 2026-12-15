@@ -43,7 +43,9 @@ def main():
     parser.add_argument("--actual", type=Path)
     parser.add_argument("--decision", choices=["approved", "rejected"])
     parser.add_argument("--reviewer")
-    parser.add_argument("--tracker", choices=["jira", "azure"])
+    parser.add_argument(
+        "--tracker", choices=["jira", "azure", "linear", "github", "gitlab", "bugzilla"]
+    )
     parser.add_argument("--site")
     parser.add_argument("--project")
     parser.add_argument("--assignee")

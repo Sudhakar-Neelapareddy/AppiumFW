@@ -1,0 +1,3 @@
+# Submission receipts
+
+Approved submissions now persist tracker, site, project, issue ID and a derived URL in the existing submission ledger. GitLab uses an authenticated API URL, not a browser issue page. Linear requires a workspace slug in site for a derived link; default produces null. Links are derived from the validated submission destination and are not verified remotely. Existing ledgers remain unchanged. No additional network requests are introduced. Remote duplicate searches, attachments, status synchronization and reopening are not implemented by this update. An uncertain submission must be reconciled manually before retrying.
