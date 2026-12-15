@@ -86,6 +86,9 @@ class ParallelExecutionManager:
 
         cls.get_device_selection()
 
+        # xdist expands -n into tx during CLI parsing, before this hook.
+        # Custom framework options must explicitly supply the worker specs.
+        pytest_config.option.tx = ["popen"] * workers
         pytest_config.option.numprocesses = workers
 
         pytest_config.option.dist = "load"

@@ -644,7 +644,12 @@ def pytest_collection_finish(session):
 
 @pytest.hookimpl(tryfirst=True)
 def pytest_runtest_setup(item):
-    assignment = item.config.appiumfw_assignment
+    assignment = getattr(item.config, "appiumfw_assignment", None)
+    if assignment is None:
+        pytest.fail(
+            "No device assignment: parallel tests must execute in an assigned xdist worker",
+            pytrace=False,
+        )
 
     item.assigned_device = assignment["device_id"]
 
