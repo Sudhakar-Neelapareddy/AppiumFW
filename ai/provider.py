@@ -59,3 +59,53 @@ class OpenAIProvider:
         if not output:
             raise AIError("AI returned no text")
         return output
+
+
+class ClaudeProvider:
+    def __init__(self, config: AIConfig):
+        self.config = config
+        self.usage = {}
+
+    def complete(self, instructions: str, text: str) -> str:
+        if not self.config.enabled:
+            raise AIError("AI is disabled")
+        if len(instructions) + len(text) > self.config.max_input_chars:
+            raise AIError("AI input limit exceeded")
+        if not os.getenv("ANTHROPIC_API_KEY", "").strip():
+            raise AIError("ANTHROPIC_API_KEY is missing")
+        try:
+            from anthropic import Anthropic, APIError
+        except ImportError:
+            raise AIError("Install the optional anthropic SDK") from None
+        try:
+            with Anthropic(timeout=self.config.timeout, max_retries=0) as client:
+                model = self.config.model
+                if model == "auto":
+                    model = next(
+                        (m.id for m in client.models.list() if "sonnet" in m.id.lower()), None
+                    )
+                    if not model:
+                        raise AIError("No Sonnet model available; set ANTHROPIC_MODEL")
+                response = client.messages.create(
+                    model=model,
+                    system=instructions,
+                    max_tokens=self.config.max_output_tokens,
+                    messages=[{"role": "user", "content": text}],
+                )
+        except APIError as error:
+            raise AIError(f"Claude request failed: {type(error).__name__}") from None
+        self.usage = {
+            "model": model,
+            "input_tokens": response.usage.input_tokens,
+            "output_tokens": response.usage.output_tokens,
+        }
+        if response.stop_reason != "end_turn":
+            raise AIError(f"Claude response incomplete: {response.stop_reason}")
+        output = "\n".join(b.text for b in response.content if b.type == "text").strip()
+        if not output:
+            raise AIError("Claude returned no text")
+        return output
+
+
+def create_provider(config: AIConfig):
+    return ClaudeProvider(config) if config.provider == "claude" else OpenAIProvider(config)

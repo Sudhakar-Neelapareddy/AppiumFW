@@ -955,6 +955,7 @@ def pytest_sessionfinish(session, exitstatus):
     # Generate Excel report
     # --------------------------------------------------------
 
+    json_report_path = None
     if excel_report_manager is not None:
         try:
             report_path = excel_report_manager.generate_report()
@@ -990,6 +991,10 @@ def pytest_sessionfinish(session, exitstatus):
 
         except Exception:
             logger.exception("JSON report generation failed")
+
+    from ai.session_analysis import analyze_session
+
+    analyze_session(json_report_path, logger)
 
     logger.info("=" * 70)
 

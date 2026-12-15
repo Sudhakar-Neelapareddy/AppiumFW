@@ -82,9 +82,7 @@ if [[ "$PARALLEL_ENABLED" == "false" &&
     fail "Sequential execution requires one worker."
 fi
 
-if [[ "$AI_ENABLED" == "true" ]]; then
-    fail "AI integration is pending."
-fi
+
 
 [[ -x "$PYTHON_BIN" ]] ||
     fail "Python executable not found: $PYTHON_BIN"
@@ -162,4 +160,43 @@ if [[ "$EXECUTION_MODE" == "static" ]]; then
     exit 0
 fi
 
-fail "Runtime execution will be enabled after provider and device integration."
+# Initial CI runtime is deliberately limited to the validated local sequential path.
+[[ "$EXECUTION_PROVIDER" == local && "$PARALLEL_ENABLED" == false ]] ||
+    fail "CI runtime currently supports local sequential execution only."
+[[ "$DEVICE_SELECTION" == manual && -n "$DEVICE_IDS" ]] ||
+    fail "Specify one authorized device ID using manual selection."
+case "$DEVICE_TYPE:$DEVICE_IDS" in
+    physical:emulator-*|emulator:*)
+        if [[ "$DEVICE_TYPE" == physical || "$DEVICE_IDS" != emulator-* ]]; then
+            fail "Device type does not match selected ID."
+        fi ;;
+esac
+export PYTHON_BIN AI_ENABLED DEVICE_IDS DEVICE_SELECTION PARALLEL_ENABLED WORKER_COUNT
+bash scripts/validate_devices.sh
+# Use an externally started, dedicated local Appium server; never kill an existing server.
+export APPIUM_HOST=127.0.0.1 APPIUM_PORT=4723
+bash scripts/check_appium.sh
+PYTEST_ARGS+=("--appium-url=http://127.0.0.1:4723")
+mkdir -p artifacts/ci
+touch artifacts/ci/runtime-started
+set +e
+"$PYTHON_BIN" -m pytest "${PYTEST_ARGS[@]}"
+result=$?
+set -e
+printf '%s\n' "$result" > artifacts/ci/pytest-exit-code.txt
+# Workspace is fresh in Jenkins. Refuse ambiguous reports rather than choosing stale evidence.
+shopt -s nullglob
+reports=(reports/"$APPLICATION"/json/execution_results_*.json)
+if [[ ${#reports[@]} == 1 ]]; then
+    for task in summary defects; do
+        "$PYTHON_BIN" -m ai "$task" --report "${reports[0]}" --output reports/ai_drafts ||
+            echo "WARNING: $task generation failed (test status unchanged)."
+    done
+else
+    echo "WARNING: Expected one execution JSON; skipping local summaries."
+fi
+html=(reports/"$APPLICATION"/html/execution_results_*.html)
+if [[ ${#html[@]} == 1 ]]; then
+    cp "${html[0]}" "reports/$APPLICATION/html/index.html"
+fi
+exit "$result"

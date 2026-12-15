@@ -1,0 +1,1 @@
+Synthetic demo app: a login form accepts a valid synthetic username and password. Empty fields and invalid credentials must show an error. Do not assume exact messages or locator values.

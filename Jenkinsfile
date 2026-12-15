@@ -113,13 +113,13 @@ pipeline {
     booleanParam(
         name: 'AI_ENABLED',
         defaultValue: false,
-        description: 'Reserved for future AI-assisted analysis'
+        description: 'Enable optional Claude failure analysis'
     )
 }
 
     // Optional cron and SCM polling: configure in the Jenkins job after approval.
     // Scheduled builds use static defaults; no automatic business execution.
-    // Static remains the only permitted execution mode.
+    // Runtime is opt-in and initially local sequential only.
     options {
 
         timestamps()
@@ -211,11 +211,10 @@ echo "AI Enabled: ${params.AI_ENABLED}"
 
         script {
 
-            if (params.EXECUTION_MODE != 'static') {
-                error(
-                    'Mobile automation execution is disabled ' +
-                    'until runtime integration is completed.'
-                )
+            if (params.EXECUTION_MODE == 'automation' &&
+                (params.EXECUTION_PROVIDER != 'local' || params.PARALLEL_ENABLED ||
+                 params.DEVICE_SELECTION != 'manual' || !params.DEVICE_IDS?.trim())) {
+                error('Initial runtime requires local sequential execution and an explicit device ID.')
             }
 
             if (!(params.WORKER_COUNT ==~ /[1-9][0-9]*/)) {
@@ -243,8 +242,8 @@ echo "AI Enabled: ${params.AI_ENABLED}"
                 error('Provide valid comma-separated email recipients.')
             }
 
-            if (params.AI_ENABLED) {
-                error('AI integration is not enabled yet.')
+            if (params.AI_ENABLED && params.EXECUTION_MODE != 'automation') {
+                error('AI is available only for automation mode.')
             }
 
             echo 'Build parameter validation passed.'
@@ -321,6 +320,9 @@ echo "AI Enabled: ${params.AI_ENABLED}"
                     .venv/bin/python -m pip install \
                         -r requirements-lock.txt
 
+                    if [ "$AI_ENABLED" = true ]; then
+                        .venv/bin/python -m pip install anthropic
+                    fi
                     .venv/bin/python -m pip check
 
                     echo "Python environment setup completed."
@@ -386,6 +388,10 @@ echo "AI Enabled: ${params.AI_ENABLED}"
                                 bash scripts/run_tests.sh
                             '''
                         }
+                    } else if (params.AI_ENABLED) {
+                        withCredentials([string(credentialsId: 'appiumfw-anthropic-api-key', variable: 'ANTHROPIC_API_KEY')]) {
+                            sh 'set +x; AI_PROVIDER=claude bash scripts/run_tests.sh'
+                        }
                     } else {
                         sh 'bash scripts/run_tests.sh'
                     }
@@ -393,6 +399,7 @@ echo "AI Enabled: ${params.AI_ENABLED}"
             }
         }
         stage('Framework Validation Summary') {
+            when { expression { params.EXECUTION_MODE == 'static' } }
 
             steps {
 
@@ -424,17 +431,18 @@ echo "AI Enabled: ${params.AI_ENABLED}"
                 }
                 // Runtime publishers deliberately remain gated until execution is enabled.
                 if (params.EXECUTION_MODE == 'automation' && fileExists('artifacts/ci/runtime-started')) {
+                    archiveArtifacts artifacts: 'artifacts/ci/pytest-exit-code.txt', allowEmptyArchive: true
                     if (fileExists('reports/cashify/junit/results.xml')) {
                         junit testResults: 'reports/cashify/junit/results.xml'
                     }
-                    archiveArtifacts artifacts: 'reports/cashify/html/**/*.html,reports/cashify/excel/**/*.xlsx,reports/cashify/json/**/*.json,reports/cashify/junit/**/*.xml,reports/cashify/allure-results/**,reports/cashify/allure-report/**', allowEmptyArchive: true
+                    if (params.ARCHIVE_EVIDENCE) {
+                    archiveArtifacts artifacts: 'reports/ai_drafts/**/*.json,reports/cashify/ai/**,reports/cashify/html/**/*.html,reports/cashify/excel/**/*.xlsx,reports/cashify/json/**/*.json,reports/cashify/junit/**/*.xml,reports/cashify/allure-results/**,reports/cashify/allure-report/**', allowEmptyArchive: true
                     if (fileExists('reports/cashify/html/index.html')) {
                         publishHTML(target: [reportDir: 'reports/cashify/html', reportFiles: 'index.html', reportName: 'HTML Report', keepAll: true, alwaysLinkToLastBuild: false, allowMissing: false])
                     }
                     if (fileExists('reports/cashify/allure-results')) {
                         allure results: [[path: 'reports/cashify/allure-results']], reportBuildPolicy: 'ALWAYS'
                     }
-                    if (params.ARCHIVE_EVIDENCE) {
                         archiveArtifacts artifacts: 'screenshots/**/*.png,recordings/**/*.mp4,reports/cashify/page_sources/**/*.xml,logs/**/*.log', allowEmptyArchive: true
                     }
                 }
