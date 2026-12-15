@@ -1,5 +1,6 @@
-"""Explicit, approval-bound Jira Cloud evidence upload (one file per preview)."""
+"""Explicit, approval-bound Jira Cloud and Mozilla Bugzilla evidence upload (one file per preview)."""
 
+import base64
 import hashlib
 import json
 import re
@@ -19,7 +20,7 @@ LIMIT = 20 * 1024 * 1024
 
 def prepare(config, identifier, evidence):
     validate(config)
-    if config.provider != "jira":
+    if config.provider not in {"jira", "bugzilla"}:
         raise AIError("Attachment provider unsupported")
     ticket_url(config.provider, config.site, config.project, identifier)
     root = ROOT.resolve(strict=True)
@@ -88,6 +89,21 @@ def execute(config, identifier, evidence, preview_path, review_path, output):
         },
         method="POST",
     )
+    if config.provider == "bugzilla":
+        request = Request(
+            f"https://bugzilla.mozilla.org/rest/bug/{identifier}/attachment",
+            data=json.dumps(
+                {
+                    "ids": [int(identifier)],
+                    "data": base64.b64encode(data).decode("ascii"),
+                    "file_name": name,
+                    "summary": name,
+                    "content_type": "application/octet-stream",
+                }
+            ).encode(),
+            headers={**headers_for("bugzilla"), "Content-Type": "application/json"},
+            method="POST",
+        )
     output.mkdir(parents=True, exist_ok=True)
     fingerprint = hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest()
     receipt = output / f"attachment_{fingerprint}.json"
@@ -102,15 +118,22 @@ def execute(config, identifier, evidence, preview_path, review_path, output):
         if len(raw) > 2_000_000:
             raise ValueError("Response too large")
         result = json.loads(raw)
-        if (
-            not isinstance(result, list)
-            or len(result) != 1
-            or not str(result[0].get("id", "")).isdigit()
-            or result[0].get("filename") != name
-        ):
-            raise ValueError("Unexpected attachment response")
+        if config.provider == "bugzilla":
+            ids = result.get("ids", [])
+            if not isinstance(ids, list) or len(ids) != 1 or not str(ids[0]).isdigit():
+                raise ValueError("Unexpected attachment response")
+            attachment_id = str(ids[0])
+        else:
+            if (
+                not isinstance(result, list)
+                or len(result) != 1
+                or not str(result[0].get("id", "")).isdigit()
+                or result[0].get("filename") != name
+            ):
+                raise ValueError("Unexpected attachment response")
+            attachment_id = str(result[0]["id"])
         receipt.write_text(
-            json.dumps({**plan, "result": "uploaded", "attachment_id": str(result[0]["id"])})
+            json.dumps({**plan, "result": "uploaded", "attachment_id": attachment_id})
         )
     except (OSError, ValueError, TypeError, AttributeError, KeyError):
         raise AIError("Attachment outcome uncertain; reconcile remotely") from None
