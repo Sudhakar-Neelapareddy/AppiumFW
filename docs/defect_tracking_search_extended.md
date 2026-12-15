@@ -1,0 +1,3 @@
+# Extended candidate search
+
+The existing `python -m defect_tracking search --title "Example"` command now supports all six hosted adapters. It checks exact case-insensitive titles within a bounded provider result set. Azure queries bug IDs then fetches titles. Jira uses project-scoped JQL, Linear uses team issues, and Bugzilla uses product/component filters. Results are not exhaustive and never authorize or block submission automatically. Live API compatibility remains unverified. No attachment or reopening operation is added. Remote HTTP errors and disabled configuration use allowlisted CLI messages; other errors remain generic.

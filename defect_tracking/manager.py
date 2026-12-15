@@ -8,6 +8,7 @@ from openpyxl.styles import Font
 from ai.advanced import read_json
 from ai.enterprise import submit
 from ai.provider import AIError
+from defect_tracking.duplicate_guard import check_candidates
 
 
 def export_excel(source, output):
@@ -42,6 +43,14 @@ def dispatch(config, source, output, index=0, approval=None, execute=False):
         if execute:
             raise AIError("Excel export does not submit tickets")
         return export_excel(source, output)
+    if execute and config.remote_duplicate_check:
+        if not approval:
+            raise AIError("Approved preview required")
+        draft = read_json(source)
+        items = draft.get("items", [])
+        if draft.get("kind") != "defects" or not 0 <= index < len(items):
+            raise AIError("Select an existing defect draft")
+        check_candidates(config, str(items[index].get("title", "Investigate failure"))[:180])
     return submit(
         config.provider,
         source,

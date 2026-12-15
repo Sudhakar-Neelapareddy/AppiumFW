@@ -14,6 +14,7 @@ class TrackerConfig:
     site: str = ""
     project: str = ""
     assignee: str = ""
+    remote_duplicate_check: bool = False
 
     @classmethod
     def load(cls, path):
@@ -33,4 +34,11 @@ class TrackerConfig:
         assignee = target.get("assignee", "").strip()
         if enabled and provider in SUPPORTED and not (site and project):
             raise AIError("Configure tracker site and project")
-        return cls(enabled, provider, site, project, assignee)
+        return cls(
+            enabled,
+            provider,
+            site,
+            project,
+            assignee,
+            section.getboolean("remote_duplicate_check", fallback=False),
+        )
