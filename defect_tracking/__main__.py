@@ -5,21 +5,38 @@ import json
 from pathlib import Path
 
 from ai.provider import AIError
+from defect_tracking.attachments import execute as attachment_execute
+from defect_tracking.attachments import preview as attachment_preview
 from defect_tracking.configuration import TrackerConfig
 from defect_tracking.manager import dispatch, export_excel
 from defect_tracking.remote import search, status
+from defect_tracking.reopen import execute as reopen_execute
+from defect_tracking.reopen import preview as reopen_preview
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "command", choices=("check", "preview", "export", "submit", "status", "search")
+        "command",
+        choices=(
+            "check",
+            "preview",
+            "export",
+            "submit",
+            "status",
+            "search",
+            "reopen-preview",
+            "reopen",
+            "attachment-preview",
+            "attach",
+        ),
     )
     parser.add_argument("--config", type=Path, default=Path("config/defect_tracking.ini"))
     parser.add_argument("--report", type=Path)
     parser.add_argument("--output", type=Path, default=Path("reports/defect_tracking"))
     parser.add_argument("--issue-id")
     parser.add_argument("--title")
+    parser.add_argument("--evidence")
     parser.add_argument("--index", type=int, default=0)
     parser.add_argument("--preview", type=Path)
     parser.add_argument("--approval", type=Path)
@@ -43,6 +60,37 @@ def main():
             if not args.title:
                 parser.error("--title required")
             print(json.dumps(search(config, args.title), indent=2))
+            return 0
+        if args.command in {"reopen-preview", "reopen"}:
+            if not args.issue_id:
+                parser.error("--issue-id required")
+            if args.command == "reopen-preview":
+                print(reopen_preview(config, args.issue_id, args.output))
+            else:
+                if not (args.preview and args.approval):
+                    parser.error("--preview and --approval required")
+                print(
+                    reopen_execute(config, args.issue_id, args.preview, args.approval, args.output)
+                )
+            return 0
+        if args.command in {"attachment-preview", "attach"}:
+            if not (args.issue_id and args.evidence):
+                parser.error("--issue-id and --evidence required")
+            if args.command == "attachment-preview":
+                print(attachment_preview(config, args.issue_id, args.evidence, args.output))
+            else:
+                if not (args.preview and args.approval):
+                    parser.error("--preview and --approval required")
+                print(
+                    attachment_execute(
+                        config,
+                        args.issue_id,
+                        args.evidence,
+                        args.preview,
+                        args.approval,
+                        args.output,
+                    )
+                )
             return 0
         if not args.report:
             parser.error("--report required")
