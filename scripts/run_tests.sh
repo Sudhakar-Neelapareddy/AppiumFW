@@ -160,18 +160,38 @@ if [[ "$EXECUTION_MODE" == "static" ]]; then
     exit 0
 fi
 
-# Initial CI runtime is deliberately limited to the validated local sequential path.
-[[ "$EXECUTION_PROVIDER" == local && "$PARALLEL_ENABLED" == false ]] ||
-    fail "CI runtime currently supports local sequential execution only."
-[[ "$DEVICE_SELECTION" == manual && -n "$DEVICE_IDS" ]] ||
-    fail "Specify one authorized device ID using manual selection."
-case "$DEVICE_TYPE:$DEVICE_IDS" in
-    physical:emulator-*|emulator:*)
-        if [[ "$DEVICE_TYPE" == physical || "$DEVICE_IDS" != emulator-* ]]; then
-            fail "Device type does not match selected ID."
-        fi ;;
-esac
+# Resolve one exact device list before launching pytest, including automatic selection.
+[[ "$EXECUTION_PROVIDER" == local ]] || fail "CI runtime supports local execution only."
+if [[ "$DEVICE_SELECTION" == auto ]]; then
+    [[ -z "$DEVICE_IDS" ]] || fail "Automatic selection requires empty DEVICE_IDS."
+    DEVICE_IDS="$(adb devices | awk -v kind="$DEVICE_TYPE" '$2 == "device" && (kind == "auto" || (kind == "emulator" && $1 ~ /^emulator-/) || (kind == "physical" && $1 !~ /^emulator-/)) {print $1}' | LC_ALL=C sort | head -n "$WORKER_COUNT" | paste -sd ',' -)"
+fi
+[[ "$DEVICE_IDS" =~ ^[a-zA-Z0-9_.:-]+(,[a-zA-Z0-9_.:-]+)*$ ]] || fail "Invalid or missing device IDs."
+IFS=',' read -r -a selected <<< "$DEVICE_IDS"
+[[ "${#selected[@]}" == "$WORKER_COUNT" ]] || fail "Exactly one device per worker is required."
+for serial in "${selected[@]}"; do
+    case "$DEVICE_TYPE:$serial" in
+        physical:emulator-*) fail "Physical selection includes an emulator." ;;
+        emulator:*) [[ "$serial" == emulator-* ]] || fail "Emulator selection includes a physical device." ;;
+    esac
+done
+# Replace preview selection arguments with the exact validated list.
+resolved_args=()
+for arg in "${PYTEST_ARGS[@]}"; do
+    case "$arg" in
+        --device=*|--device-ids=*|--device-selection=*) ;;
+        *) resolved_args+=("$arg") ;;
+    esac
+done
+PYTEST_ARGS=("${resolved_args[@]}")
+DEVICE_SELECTION=manual
+if [[ "$PARALLEL_ENABLED" == true ]]; then
+    PYTEST_ARGS+=("--device-selection=manual" "--device-ids=$DEVICE_IDS")
+else
+    PYTEST_ARGS+=("--device=$DEVICE_IDS")
+fi
 export PYTHON_BIN AI_ENABLED DEVICE_IDS DEVICE_SELECTION PARALLEL_ENABLED WORKER_COUNT
+export APP_PACKAGE="$("$PYTHON_BIN" -c 'import sys; from config.config_reader import config; config.load_configuration(environment=sys.argv[1], application=sys.argv[2]); print(config.get("android", "app_package"))' "$ENVIRONMENT" "$APPLICATION")"
 bash scripts/validate_devices.sh
 # Use an externally started, dedicated local Appium server; never kill an existing server.
 export APPIUM_HOST=127.0.0.1 APPIUM_PORT=4723

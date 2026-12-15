@@ -211,10 +211,16 @@ echo "AI Enabled: ${params.AI_ENABLED}"
 
         script {
 
-            if (params.EXECUTION_MODE == 'automation' &&
-                (params.EXECUTION_PROVIDER != 'local' || params.PARALLEL_ENABLED ||
-                 params.DEVICE_SELECTION != 'manual' || !params.DEVICE_IDS?.trim())) {
-                error('Initial runtime requires local sequential execution and an explicit device ID.')
+            if (params.EXECUTION_MODE == 'automation') {
+                if (params.EXECUTION_PROVIDER != 'local') {
+                    error('Runtime currently supports local execution only.')
+                }
+                if (params.DEVICE_SELECTION == 'manual' && !params.DEVICE_IDS?.trim()) {
+                    error('Manual selection requires explicit device IDs.')
+                }
+                if (params.DEVICE_SELECTION == 'auto' && params.DEVICE_IDS?.trim()) {
+                    error('Automatic selection requires empty DEVICE_IDS.')
+                }
             }
 
             if (!(params.WORKER_COUNT ==~ /[1-9][0-9]*/)) {
