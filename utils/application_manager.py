@@ -97,11 +97,27 @@ class ApplicationManager:
         if timeout is None:
             timeout = self.launch_timeout
 
+        last_state = None
+
+        def state_matches(_):
+            nonlocal last_state
+
+            last_state = self.get_app_state()
+
+            logger.debug(
+                "Expected state: %s | Current state: %s",
+                expected_state,
+                last_state,
+            )
+
+            return last_state == expected_state
+
         try:
             WebDriverWait(
                 self.driver,
                 timeout,
-            ).until(lambda _: self.get_app_state() == expected_state)
+                poll_frequency=0.5,
+            ).until(state_matches)
 
             logger.info(
                 "Expected application state reached: %s",
@@ -111,10 +127,17 @@ class ApplicationManager:
             return True
 
         except Exception as error:
-            logger.exception("Application state validation failed")
+            logger.exception(
+                "Application state validation failed | Expected: %s | Last observed: %s",
+                expected_state,
+                last_state,
+            )
 
             raise ApplicationLifecycleError(
-                message=f"Application did not reach state {expected_state}",
+                message=(
+                    f"Application did not reach state {expected_state}. "
+                    f"Last observed state: {last_state}"
+                ),
                 operation="wait_for_app_state",
             ) from error
 
@@ -163,26 +186,48 @@ class ApplicationManager:
                     operation="terminate_app",
                 )
 
-            if not self.is_app_running():
-                logger.info("Application is already stopped")
+            for attempt in range(1, 3):
+                current_state = self.get_app_state()
 
-                return True
+                logger.info(
+                    "Termination attempt: %s/2 | Package: %s | State: %s",
+                    attempt,
+                    self.app_package,
+                    current_state,
+                )
 
-            logger.info(
-                "Terminating application: %s",
-                self.app_package,
-            )
+                if current_state == self.NOT_RUNNING:
+                    logger.info("Application is already stopped")
+                    return True
 
-            self.driver.terminate_app(self.app_package)
+                if current_state == self.NOT_INSTALLED:
+                    raise ApplicationLifecycleError(
+                        message="Application is no longer installed",
+                        operation="terminate_app",
+                    )
 
-            self.wait_for_app_state(
-                self.NOT_RUNNING,
-                timeout=self.termination_timeout,
-            )
+                result = self.driver.terminate_app(self.app_package)
 
-            logger.info("Application terminated successfully")
+                logger.info(
+                    "Application termination response: %s",
+                    result,
+                )
 
-            return True
+                try:
+                    self.wait_for_app_state(
+                        self.NOT_RUNNING,
+                        timeout=self.termination_timeout,
+                    )
+
+                    logger.info("Application terminated successfully")
+
+                    return True
+
+                except ApplicationLifecycleError:
+                    if attempt == 2:
+                        raise
+
+                    logger.warning("Application termination not confirmed. Retrying termination.")
 
         except ApplicationLifecycleError:
             raise

@@ -209,9 +209,21 @@ class DeviceDetailsPage(BasePage):
         self.click((AppiumBy.XPATH, '//*[starts-with(@resource-id,"sPen-Original S Pen")]'))
 
     def select_damage_option(self, resource_id):
-        """Select an option by its captured clickable resource ID."""
-        locator = (AppiumBy.ID, resource_id)
-        self.scroll_and_click(locator, name=resource_id, max_scrolls=8)
+        """Select a damage option using exact resource-ID matching."""
+
+        locator = (
+            AppiumBy.ANDROID_UIAUTOMATOR,
+            f'new UiSelector().resourceId("{resource_id}").clickable(true)',
+        )
+
+        self.scroll_and_click(
+            locator,
+            name=resource_id,
+            container_locator=self.QUESTION_LIST,
+            max_scrolls=8,
+        )
+
+        self.logger.info("Selected damage option: %s", resource_id)
 
     def validate_damage_section(self, heading):
         self.wait_for_visibility(

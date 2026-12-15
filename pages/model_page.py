@@ -5,6 +5,11 @@ from pages.base_page import BasePage
 
 
 class ModelPage(BasePage):
+    PRODUCT_CONTAINER = (
+        AppiumBy.ANDROID_UIAUTOMATOR,
+        'new UiSelector().resourceId("sell-brand-product")',
+    )
+
     # Dynamic Model Locator
 
     def get_model_locator(self, model_name):
@@ -15,29 +20,52 @@ class ModelPage(BasePage):
             f'.scrollIntoView(new UiSelector().text("{model_name}"))',
         )
 
-    # Actions
+    # Select Model
 
     def select_model(self, model_name):
 
         try:
             locator = self.get_model_locator(model_name)
 
-            self.wait_for_clickable(locator, timeout=10).click()
+            self.wait_for_clickable(
+                locator,
+                timeout=10,
+            ).click()
 
-            self.logger.info(f"Selected Model: {model_name}")
+            self.logger.info("Selected Model: %s", model_name)
 
         except TimeoutException:
-            self.logger.warning(f"Model not found: {model_name}")
+            self.logger.warning("Model not found: %s", model_name)
             raise
 
+    # Select Product Series
+
     def select_series(self, series_name):
-        self.click((AppiumBy.ID, f"series-{series_name}"))
+
+        locator = (
+            AppiumBy.ACCESSIBILITY_ID,
+            series_name,
+        )
+
+        self.click(locator)
+
+        self.logger.info("Selected Series: %s", series_name)
+
+    # Select Model Within Series
 
     def select_series_model(self, model_name):
+
+        locator = (
+            AppiumBy.ANDROID_UIAUTOMATOR,
+            f'new UiSelector().resourceId("model-{model_name}")',
+        )
+
         self.scroll_and_click(
-            (AppiumBy.ID, f"model-{model_name}"),
+            locator,
             name=model_name,
-            container_locator=(AppiumBy.ID, "sell-brand-product"),
+            container_locator=self.PRODUCT_CONTAINER,
             max_scrolls=40,
             stop_at_end=True,
         )
+
+        self.logger.info("Selected Series Model: %s", model_name)

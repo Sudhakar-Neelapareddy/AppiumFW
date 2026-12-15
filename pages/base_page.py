@@ -17,10 +17,7 @@ class BasePage:
 
         self.driver = driver
 
-        self.wait = WebDriverWait(
-            self.driver,
-            config.get_int("timeouts", "explicit_wait"),
-        )
+        self.wait = self.get_wait()
 
         self.logger = get_logger(self.__class__.__name__)
 
@@ -89,15 +86,14 @@ class BasePage:
     def is_displayed(self, locator):
 
         try:
-            displayed = self.wait.until(EC.visibility_of_element_located(locator)).is_displayed()
+            self.get_wait().until(EC.visibility_of_element_located(locator))
 
             self.logger.debug(
-                "Element visibility: %s | Locator: %s",
-                displayed,
+                "Element displayed successfully: %s",
                 locator,
             )
 
-            return displayed
+            return True
 
         except TimeoutException:
             self.logger.debug(
