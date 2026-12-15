@@ -7,7 +7,7 @@ pipeline {
 
     choice(
         name: 'EXECUTION_MODE',
-        choices: ['static', 'automation'],
+        choices: ['static', 'automation', 'ai_diagnostic'],
         description: 'Select framework validation or mobile automation'
     )
 
@@ -248,8 +248,11 @@ echo "AI Enabled: ${params.AI_ENABLED}"
                 error('Provide valid comma-separated email recipients.')
             }
 
-            if (params.AI_ENABLED && params.EXECUTION_MODE != 'automation') {
-                error('AI is available only for automation mode.')
+            if (params.AI_ENABLED && params.EXECUTION_MODE == 'static') {
+                error('AI is not available in static mode.')
+            }
+            if (params.EXECUTION_MODE == 'ai_diagnostic' && (!params.AI_ENABLED || params.EXECUTION_PROVIDER != 'local' || params.PARALLEL_ENABLED)) {
+                error('AI diagnostic requires AI_ENABLED, local provider and sequential mode.')
             }
 
             echo 'Build parameter validation passed.'
@@ -287,7 +290,7 @@ echo "AI Enabled: ${params.AI_ENABLED}"
                     echo "Git:"
                     git --version
 
-                    if [ "$EXECUTION_PROVIDER" = local ]; then
+                    if [ "$EXECUTION_PROVIDER" = local ] && [ "$EXECUTION_MODE" != ai_diagnostic ]; then
                     echo "Node.js:"
                     node --version
 
@@ -360,6 +363,8 @@ echo "AI Enabled: ${params.AI_ENABLED}"
                         components \
                         tests \
                         utils \
+                        ai \
+                        diagnostics \
                         conftest.py
 
                     echo "Validating shell scripts..."
@@ -376,7 +381,16 @@ echo "AI Enabled: ${params.AI_ENABLED}"
                 '''
             }
         }
+        stage('Claude AI Diagnostic') {
+            when { expression { params.EXECUTION_MODE == 'ai_diagnostic' } }
+            steps {
+                withCredentials([string(credentialsId: 'appiumfw-anthropic-api-key', variable: 'ANTHROPIC_API_KEY')]) {
+                    sh 'set +x; AI_PROVIDER=claude .venv/bin/python -m ai.ci_diagnostic'
+                }
+            }
+        }
         stage('Prepare Automation Execution') {
+            when { expression { params.EXECUTION_MODE != 'ai_diagnostic' } }
 
             steps {
 
@@ -434,6 +448,12 @@ echo "AI Enabled: ${params.AI_ENABLED}"
             script {
                 if (currentBuild.currentResult == 'SUCCESS' && fileExists('artifacts/ci/static-summary.txt')) {
                     archiveArtifacts artifacts: 'artifacts/ci/static-summary.txt', fingerprint: true
+                }
+                if (params.EXECUTION_MODE == 'ai_diagnostic') {
+                    archiveArtifacts artifacts: 'artifacts/ci/ai-diagnostic/status.json', allowEmptyArchive: true
+                    if (params.ARCHIVE_EVIDENCE) {
+                        archiveArtifacts artifacts: 'artifacts/ci/ai-diagnostic/ai/**', allowEmptyArchive: true
+                    }
                 }
                 // Runtime publishers deliberately remain gated until execution is enabled.
                 if (params.EXECUTION_MODE == 'automation' && fileExists('artifacts/ci/runtime-started')) {
