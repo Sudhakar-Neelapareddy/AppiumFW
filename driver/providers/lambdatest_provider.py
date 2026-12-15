@@ -1,4 +1,4 @@
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from appium import webdriver
 from appium.webdriver.client_config import AppiumClientConfig
@@ -91,14 +91,30 @@ class LambdaTestDriverProvider(BaseDriverProvider):
             return driver
 
         except Exception as exc:
+            error_message = str(getattr(exc, "msg", None) or exc)
+
+            try:
+                username, access_key = CloudConfigManager.get_credentials()
+
+                for secret in (username, access_key):
+                    if secret:
+                        error_message = error_message.replace(secret, "[REDACTED]")
+
+                        error_message = error_message.replace(quote(secret, safe=""), "[REDACTED]")
+
+            except Exception:
+                error_message = "Error details withheld for security."
+
             logger.error(
-                "LambdaTest initialization failed | Error: %s",
+                "LambdaTest initialization failed | Error: %s | Details: %s",
                 type(exc).__name__,
+                error_message[:1500],
             )
 
             if driver is not None:
                 try:
                     driver.quit()
+
                 except Exception:
                     logger.error("LambdaTest session cleanup failed")
 

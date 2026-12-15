@@ -272,13 +272,16 @@ def pytest_configure(config):
 
         framework_config.apply_overrides(overrides)
 
-        if framework_config.get("framework", "application") != "cashify":
-            raise ValueError(
-                "Only the Cashify test suite is registered; application isolation is pending"
-            )
+        if framework_config.get("framework", "application") not in ("cashify", "proverbial"):
+            raise ValueError("Unknown registered application")
 
         provider = get_execution_provider(config.getoption("--provider"))
         config.appiumfw_provider = provider
+        if (
+            framework_config.get("framework", "application") == "proverbial"
+            and provider != "lambdatest"
+        ):
+            raise ValueError("Proverbial is currently registered for cloud validation only")
         if config.option.collectonly:
             # Discovery must not initialize runtime reporters or cloud sessions.
             config.option.htmlpath = None
@@ -424,7 +427,7 @@ def pytest_metadata(metadata):
     metadata.update(
         {
             "Framework": "AppiumFW",
-            "Application": "Cashify",
+            "Application": framework_config.get("framework", "application").capitalize(),
             "Environment": config.get(
                 "framework",
                 "environment",
@@ -624,9 +627,11 @@ def pytest_collection_modifyitems(config, items):
 
 def pytest_collection_finish(session):
     if session.config.appiumfw_provider == "lambdatest" and not session.config.option.collectonly:
-        raise pytest.UsageError(
-            "Cloud runtime is disabled until dedicated infrastructure tests are implemented."
-        )
+        allowed = session.config.rootpath / "diagnostics" / "test_cloud_session.py"
+        if framework_config.get("framework", "application") != "proverbial" or any(
+            item.path != allowed for item in session.items
+        ):
+            raise pytest.UsageError("Cloud runtime requires the dedicated Proverbial diagnostic")
 
     if any(item.get_closest_marker("flaky") for item in session.items):
         raise pytest.UsageError("Use centralized retry settings instead of flaky markers")
