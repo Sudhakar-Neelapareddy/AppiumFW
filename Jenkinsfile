@@ -426,8 +426,16 @@ echo "AI Enabled: ${params.AI_ENABLED}"
             when { expression { params.EXECUTION_MODE == 'multi_app' } }
             steps {
                 writeFile file: 'multi-app-manifest.json', text: params.MULTI_APP_MANIFEST
-                withCredentials([usernamePassword(credentialsId: 'appiumfw-lambdatest-credentials', usernameVariable: 'LT_USERNAME', passwordVariable: 'LT_ACCESS_KEY')]) {
-                    sh 'set +x; mkdir -p artifacts/ci; touch artifacts/ci/runtime-started; .venv/bin/python scripts/run_multi_app.py multi-app-manifest.json --cloud-limit "$LT_MAX_WORKERS"'
+                script {
+                    def providers = sh(script: '.venv/bin/python scripts/run_multi_app.py multi-app-manifest.json --providers-only', returnStdout: true).trim().readLines()
+                    def command = 'set +x; mkdir -p artifacts/ci; touch artifacts/ci/runtime-started; .venv/bin/python scripts/run_multi_app.py multi-app-manifest.json --cloud-limit "$LT_MAX_WORKERS"'
+                    if (providers.contains('lambdatest')) {
+                        withCredentials([usernamePassword(credentialsId: 'appiumfw-lambdatest-credentials', usernameVariable: 'LT_USERNAME', passwordVariable: 'LT_ACCESS_KEY')]) {
+                            sh command
+                        }
+                    } else {
+                        sh command
+                    }
                 }
             }
         }
@@ -445,7 +453,7 @@ echo "AI Enabled: ${params.AI_ENABLED}"
 
                 echo 'Business test execution is currently disabled.'
 
-                echo 'Device and Appium runtime stages will be integrated next.'
+                echo 'Live runtime validation is separate from static checks.'
             }
         }
     }
@@ -479,7 +487,7 @@ echo "AI Enabled: ${params.AI_ENABLED}"
                         junit testResults: 'reports/*/junit/**/*.xml', allowEmptyResults: true
                     }
                     if (params.ARCHIVE_EVIDENCE) {
-                    archiveArtifacts artifacts: 'reports/defect_tracking/**/*.xlsx,reports/ai_drafts/**/*.json,reports/*/ai/**,reports/*/html/**/*.html,reports/*/excel/**/*.xlsx,reports/*/json/**/*.json,reports/*/junit/**/*.xml,reports/*/allure-results/**,reports/*/allure-report/**', allowEmptyArchive: true
+                    archiveArtifacts artifacts: 'reports/defect_tracking/**/*.xlsx,reports/ai_drafts/**/*.json,reports/*/ai_drafts/**/*.json,reports/*/ai/**,reports/*/html/**/*.html,reports/*/excel/**/*.xlsx,reports/*/json/**/*.json,reports/*/junit/**/*.xml,reports/*/allure-results/**,reports/*/allure-report/**', allowEmptyArchive: true
                     // Run-scoped reports are archived recursively above. Publish Allure from actual run directories.
                     def allurePaths = sh(script: "find reports -type d -path '*/allure-results/*' -prune 2>/dev/null || true", returnStdout: true).trim()
                     if (allurePaths) {

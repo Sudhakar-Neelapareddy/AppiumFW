@@ -95,12 +95,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('manifest', type=Path)
     parser.add_argument('--cloud-limit', type=int, default=1)
-    parser.add_argument('--dry-run', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--dry-run', action='store_true')
+    mode.add_argument('--providers-only', action='store_true')
     args = parser.parse_args()
     try:
         jobs = build_jobs(json.loads(args.manifest.read_text()))
         if args.cloud_limit < 1:
             raise ValueError('Cloud limit must be positive')
+        if args.providers_only:
+            print('\n'.join(sorted({job[2] for job in jobs})))
+            return 0
         if args.dry_run:
             print(json.dumps([{'job': j[0], 'app': j[1], 'provider': j[2], 'command': j[3]} for j in jobs], indent=2))
             return 0

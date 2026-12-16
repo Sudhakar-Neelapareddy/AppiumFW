@@ -38,11 +38,32 @@ def inspect_config(root):
     return issues
 
 
+
+def inspect_secret_files(root):
+    """Flag private key material and common credential files without printing values."""
+    issues = []
+    excluded = {'.git', '.venv', 'reports', 'logs', 'screenshots', 'recordings', 'artifacts', '__pycache__'}
+    for path in root.rglob('*'):
+        relative = path.relative_to(root)
+        if any(part in excluded for part in relative.parts) or not path.is_file() or path.is_symlink():
+            continue
+        if path.name == '.env' or path.name in {'id_rsa', 'id_ed25519'} or path.suffix in {'.p12', '.pfx', '.jks'}:
+            issues.append(f'{relative}: possible credential file')
+            continue
+        if path.suffix not in {'.pem', '.key', '.txt', '.json', '.yaml', '.yml'}:
+            continue
+        try:
+            if path.stat().st_size <= 2_000_000 and re.search(rb'-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----', path.read_bytes()):
+                issues.append(f'{relative}: possible private key material')
+        except OSError:
+            issues.append(f'{relative}: unable to inspect credential file')
+    return issues
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--skip-dependencies', action='store_true')
     args = parser.parse_args()
-    issues = inspect_config(ROOT)
+    issues = inspect_config(ROOT) + inspect_secret_files(ROOT)
     for name in ('VERSION', 'requirements-lock.txt', 'Jenkinsfile', 'conftest.py'):
         if not (ROOT / name).is_file():
             issues.append(f'Missing required file: {name}')

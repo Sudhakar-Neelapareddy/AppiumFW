@@ -84,6 +84,7 @@ def driver(request):
         logger.exception("Appium driver initialization failed")
         raise
 
+    appium_driver.appiumfw_provider = request.config.appiumfw_provider
     request.node.active_appium_driver = appium_driver
     request.addfinalizer(lambda: setattr(request.node, "active_appium_driver", None))
     cloud_session = getattr(appium_driver, "cloud_session_manager", None)

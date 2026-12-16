@@ -70,13 +70,14 @@ def main():
     try:
         from ai.application_context import artifact_directory, application_name, report_scope
         application = application_name(args.app) if args.app else None
+        run_id = None
         if args.report and args.command in {"analyze", "summary", "defects", "select-regression"}:
-            source_app, _ = report_scope(read_json(args.report))
+            source_app, run_id = report_scope(read_json(args.report))
             if application and source_app and application != source_app:
                 raise ValueError("Report application mismatch")
             application = application or source_app
         if args.output is None:
-            args.output = artifact_directory(application, "ai_drafts") if application else Path("reports/ai_drafts")
+            args.output = artifact_directory(application, "ai_drafts", run_id) if application else Path("reports/ai_drafts")
         config = AIConfig.load()
         budgets = {
             "analyze": 4096,

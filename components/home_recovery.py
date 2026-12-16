@@ -3,6 +3,7 @@ from selenium.common.exceptions import (
 )
 
 from config.config_reader import config
+from driver.device_readiness import ensure_device_ready
 from pages.home_page import HomePage
 from pages.location_page import LocationPage
 from pages.notification_page import NotificationPage
@@ -77,6 +78,9 @@ class HomeRecovery:
                 attempt,
                 self.max_attempts,
             )
+
+            if getattr(self.driver, "appiumfw_provider", None) == "local":
+                ensure_device_ready(self.driver)
 
             self.app_manager.bring_to_foreground()
 

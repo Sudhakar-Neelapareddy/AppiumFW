@@ -14,14 +14,19 @@ def aggregate(root):
     rejected = 0
     for path in sorted(root.glob('*/json/**/execution_results_*.json')):
         try:
-            report = json.loads(path.read_text())
+            report = json.loads(path.read_text(encoding='utf-8'))
+            if not isinstance(report, dict):
+                raise ValueError('Invalid report object')
             app = path.relative_to(root).parts[0]
             if report.get('framework') != 'AppiumFW' or report.get('application', app) != app:
                 raise ValueError('Report mismatch')
             rows = report['test_results']
             if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
                 raise ValueError('Invalid rows')
-            key = (app, report.get('run_id') or path.name)
+            run_id = report.get('run_id')
+            if run_id is not None and not isinstance(run_id, str):
+                raise ValueError('Invalid run ID')
+            key = (app, run_id or path.name)
             if key in seen:
                 continue
             seen.add(key)
