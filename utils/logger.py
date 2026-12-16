@@ -5,6 +5,7 @@ from pathlib import Path
 
 from config.config_reader import config
 from utils.run_context import evidence_path
+from utils.secret_masking import RedactingFormatter
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
@@ -63,7 +64,7 @@ def get_logger(name):
     if logger.handlers:
         return logger
 
-    formatter = logging.Formatter(
+    formatter = RedactingFormatter(
         fmt=(
             "%(asctime)s | "
             "%(levelname)-8s | "
