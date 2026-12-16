@@ -8,6 +8,7 @@ from xml.etree.ElementTree import ParseError
 from ai.advanced import compare_images, read_json, review, save_draft, summarize
 from ai.configuration import AIConfig
 from ai.enterprise import submit
+from ai.evidence_analysis import analyze as analyze_evidence
 from ai.generation import generate
 from ai.healing import plan
 from ai.locators import candidates
@@ -28,6 +29,7 @@ def main():
             "data",
             "locators",
             "healing",
+            "evidence",
             "summary",
             "visual",
             "review",
@@ -41,6 +43,9 @@ def main():
     parser.add_argument("--output", type=Path, default=Path("reports/ai_drafts"))
     parser.add_argument("--xml", type=Path)
     parser.add_argument("--target")
+    parser.add_argument("--screenshot", type=Path)
+    parser.add_argument("--log", type=Path)
+    parser.add_argument("--analyze-with-ai", action="store_true")
     parser.add_argument("--rank-with-ai", action="store_true")
     parser.add_argument("--baseline", type=Path)
     parser.add_argument("--actual", type=Path)
@@ -67,6 +72,7 @@ def main():
             "explore": 8192,
             "smoke": 64,
             "healing": 512,
+            "evidence": 1024,
         }
         if args.command in budgets:
             config = replace(
@@ -146,6 +152,10 @@ def main():
                 if not f["diagnostic"]
             ]
             print("Draft saved:", save_draft(args.output, "defects", {"items": drafts}))
+        elif args.command == "evidence":
+            provider = create_provider(config) if args.analyze_with_ai else None
+            result = analyze_evidence(args.screenshot, args.log, args.xml, provider)
+            print("Draft saved:", save_draft(args.output, "evidence", result))
         elif args.command == "healing":
             if args.xml is None or not args.target:
                 parser.error("--xml and --target are required")
