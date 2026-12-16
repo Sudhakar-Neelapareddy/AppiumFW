@@ -1,7 +1,8 @@
 """Run identity shared by controller and workers."""
+
 import re
-from uuid import uuid4
 from pathlib import Path
+from uuid import uuid4
 
 
 def new_run_id():
@@ -22,9 +23,13 @@ def scoped_path(path, run_id=None):
 def configure_run(config, run_id):
     validate_run_id(run_id)
     config.config.set("framework", "run_id", run_id)
-    for section, key in (("excel", "report_directory"), ("json", "report_directory"),
-                         ("html", "report_directory"), ("allure", "results_directory"),
-                         ("allure", "report_directory")):
+    for section, key in (
+        ("excel", "report_directory"),
+        ("json", "report_directory"),
+        ("html", "report_directory"),
+        ("allure", "results_directory"),
+        ("allure", "report_directory"),
+    ):
         config.config.set(section, key, str(scoped_path(config.get(section, key), run_id)))
 
 
@@ -36,7 +41,10 @@ def failure_category(reports):
     failed = [r for r in reports if r.failed]
     if not failed:
         return ""
-    if any(getattr(r, "infrastructure_error", False) or
-           ("failure_category", "infrastructure") in getattr(r, "user_properties", []) for r in failed):
+    if any(
+        getattr(r, "infrastructure_error", False)
+        or ("failure_category", "infrastructure") in getattr(r, "user_properties", [])
+        for r in failed
+    ):
         return "infrastructure"
     return "unclassified"

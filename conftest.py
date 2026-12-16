@@ -7,12 +7,11 @@ from selenium.common.exceptions import InvalidSessionIdException
 
 from config.config_reader import config
 from config.config_reader import config as framework_config
-from utils.run_context import configure_run, new_run_id
-from driver.resource_lease import ResourceLease
-from driver.port_manager import PortManager
 from driver.device_health import DeviceUnavailable, wait_for_device
 from driver.device_manager import get_connected_devices
 from driver.driver_factory import create_driver, get_execution_provider
+from driver.port_manager import PortManager
+from driver.resource_lease import ResourceLease
 from utils.allure_classification_manager import AllureClassificationManager
 from utils.allure_report_manager import AllureReportManager
 from utils.application_manager import ApplicationManager
@@ -38,6 +37,7 @@ from utils.parallel_execution_manager import (
 )
 from utils.recording_manager import RecordingManager
 from utils.retry_manager import RetryManager
+from utils.run_context import configure_run, new_run_id
 from utils.suite_manager import matches_suite
 from utils.test_data_manager import TestDataManager
 
@@ -65,7 +65,8 @@ def driver(request):
                 lease = ResourceLease()
                 request.config.add_cleanup(lease.close)
                 assignment["ports"] = lease.reserve(
-                    {"master": assignment["device_id"]}, PortManager.get_base_ports(),
+                    {"master": assignment["device_id"]},
+                    PortManager.get_base_ports(),
                     PortManager.is_port_available,
                 )["master"]
             wait_for_device(assignment["device_id"], get_connected_devices)
@@ -318,7 +319,11 @@ def pytest_configure(config):
             cloud = CloudConfigManager.validate_configuration()
         ConfigValidator.validate(provider=provider)
 
-        run_id = config.workerinput["appiumfw_run_id"] if hasattr(config, "workerinput") else new_run_id()
+        run_id = (
+            config.workerinput["appiumfw_run_id"]
+            if hasattr(config, "workerinput")
+            else new_run_id()
+        )
         config.appiumfw_run_id = run_id
         configure_run(framework_config, run_id)
         configure_log_level()
@@ -336,12 +341,16 @@ def pytest_configure(config):
             configure_worker_context(assignment["device_id"])
 
         elif framework_config.get_boolean("parallel", "enabled"):
-            config.appiumfw_execution_plan = ExecutionValidationManager.validate_execution(reserve_ports=False)
+            config.appiumfw_execution_plan = ExecutionValidationManager.validate_execution(
+                reserve_ports=False
+            )
             lease = ResourceLease()
             config.add_cleanup(lease.close)
             plan = config.appiumfw_execution_plan
             plan["port_assignments"] = lease.reserve(
-                plan["device_assignments"], PortManager.get_base_ports(), PortManager.is_port_available
+                plan["device_assignments"],
+                PortManager.get_base_ports(),
+                PortManager.is_port_available,
             )
 
             configure_worker_context("CONTROLLER")
@@ -638,7 +647,8 @@ def pytest_collection_modifyitems(config, items):
     suite = config.getoption("--suite")
     application = framework_config.get("framework", "application")
     selected = [
-        item for item in items
+        item
+        for item in items
         if matches_application(item.path.relative_to(config.rootpath), application)
         and (suite is None or matches_suite(item, suite))
     ]
@@ -660,8 +670,12 @@ def pytest_collection_finish(session):
         for item in session.items:
             if item.path == cloud_diagnostic:
                 continue
-            if not item.path.is_relative_to(session.config.rootpath / "tests") or not item.get_closest_marker("mobile"):
-                raise pytest.UsageError("Cloud runtime requires mobile application tests or the cloud diagnostic")
+            if not item.path.is_relative_to(
+                session.config.rootpath / "tests"
+            ) or not item.get_closest_marker("mobile"):
+                raise pytest.UsageError(
+                    "Cloud runtime requires mobile application tests or the cloud diagnostic"
+                )
 
     if any(item.get_closest_marker("flaky") for item in session.items):
         raise pytest.UsageError("Use centralized retry settings instead of flaky markers")
@@ -780,10 +794,13 @@ def pytest_runtest_makereport(item, call):
 
     if report.failed:
         message = str(call.excinfo.value).lower() if call.excinfo else ""
-        report.infrastructure_error = bool(call.excinfo and (
-            isinstance(call.excinfo.value, DeviceUnavailable)
-            or ("adb" in message and ("not found" in message or "offline" in message))
-        ))
+        report.infrastructure_error = bool(
+            call.excinfo
+            and (
+                isinstance(call.excinfo.value, DeviceUnavailable)
+                or ("adb" in message and ("not found" in message or "offline" in message))
+            )
+        )
         if report.infrastructure_error:
             report.user_properties.append(("failure_category", "infrastructure"))
         try:

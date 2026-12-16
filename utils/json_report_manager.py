@@ -65,7 +65,9 @@ class JSONReportManager:
             "total_retries": sum(record.get("RetryCount", 0) for record in records),
             "passed": passed,
             "failed": failed,
-            "infrastructure_failures": sum(r.get("FailureCategory") == "infrastructure" for r in records),
+            "infrastructure_failures": sum(
+                r.get("FailureCategory") == "infrastructure" for r in records
+            ),
             "skipped": skipped,
             "incomplete": incomplete,
             "pass_percentage": pass_percentage,

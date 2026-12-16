@@ -8,7 +8,6 @@ def matches_application(relative_path, application):
         return False
 
     if parts[0] == "tests":
-
         # Application-specific test directories
         if len(parts) > 2:
             owner = parts[1]
@@ -20,7 +19,6 @@ def matches_application(relative_path, application):
         return owner == application
 
     if parts[0] == "diagnostics":
-
         if relative_path.name == "test_cloud_session.py":
             return application == "proverbial"
 

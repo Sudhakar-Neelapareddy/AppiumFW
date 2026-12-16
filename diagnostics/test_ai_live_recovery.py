@@ -1,4 +1,3 @@
-
 """Opt-in controlled Cashify recovery; never clicks the recovered element."""
 
 import json
@@ -34,9 +33,7 @@ def test_live_recovery(cashify_home, monkeypatch):
 
     page = BasePage(driver)
 
-    driver.update_settings(
-        {"disableIdLocatorAutocompletion": True}
-    )
+    driver.update_settings({"disableIdLocatorAutocompletion": True})
 
     page.wait_for_visibility(("id", "brand-Apple"))
 
@@ -59,13 +56,10 @@ def test_live_recovery(cashify_home, monkeypatch):
     with pytest.raises(TimeoutException):
         page.wait_for_presence(("id", "Apple"), timeout=3)
 
-    drafts = set(
-        output.glob("runtime_healing_*.json")
-    ) - before
+    drafts = set(output.glob("runtime_healing_*.json")) - before
 
     assert len(drafts) == 1, (
-        f"Expected one new runtime healing draft in {output}, "
-        f"found {len(drafts)}"
+        f"Expected one new runtime healing draft in {output}, found {len(drafts)}"
     )
 
     draft = drafts.pop()
@@ -77,8 +71,7 @@ def test_live_recovery(cashify_home, monkeypatch):
     index = next(
         i
         for i, c in enumerate(data["candidates"])
-        if c["value"] == "brand-Apple"
-        and c["strategy"] == "id"
+        if c["value"] == "brand-Apple" and c["strategy"] == "id"
     )
 
     package = driver.current_package
@@ -86,7 +79,6 @@ def test_live_recovery(cashify_home, monkeypatch):
 
     # Synthetic approval for this explicitly opted-in diagnostic only.
     for mode in ("accessibility", "descendant_text"):
-
         plan = preview(
             draft,
             index,
@@ -138,7 +130,4 @@ def test_live_recovery(cashify_home, monkeypatch):
             output,
         )
 
-    print(
-        "LIVE RECOVERY PASSED: "
-        "timeout preserved, both identity modes, rejection"
-    )
+    print("LIVE RECOVERY PASSED: timeout preserved, both identity modes, rejection")

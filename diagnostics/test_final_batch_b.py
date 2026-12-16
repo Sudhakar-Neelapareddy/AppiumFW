@@ -24,7 +24,7 @@ class FinalBatchBTests(unittest.TestCase):
         driver = Mock()
         driver.is_locked.return_value = False
         type(driver).current_package = unittest.mock.PropertyMock(
-            side_effect=['com.android.systemui', 'com.example.app']
+            side_effect=["com.android.systemui", "com.example.app"]
         )
         ensure_device_ready(driver)
         driver.back.assert_called_once()
@@ -32,7 +32,7 @@ class FinalBatchBTests(unittest.TestCase):
     def test_persistent_overlay(self):
         driver = Mock()
         driver.is_locked.return_value = False
-        driver.current_package = 'com.android.systemui'
+        driver.current_package = "com.android.systemui"
         with self.assertRaises(DeviceUnavailable):
             ensure_device_ready(driver)
         driver.back.assert_called_once()
@@ -40,24 +40,31 @@ class FinalBatchBTests(unittest.TestCase):
     def test_invalid_dashboard_objects(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            folder = root / 'amazon/json/run'
+            folder = root / "amazon/json/run"
             folder.mkdir(parents=True)
-            for index, value in enumerate([[], None, {'framework': 'AppiumFW', 'run_id': [], 'test_results': []}]):
-                (folder / f'execution_results_{index}.json').write_text(json.dumps(value))
+            for index, value in enumerate(
+                [[], None, {"framework": "AppiumFW", "run_id": [], "test_results": []}]
+            ):
+                (folder / f"execution_results_{index}.json").write_text(json.dumps(value))
             self.assertEqual(aggregate(root)[4], 3)
 
     def test_secret_file_detection(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / '.env').write_text('TOKEN=example')
-            (root / 'test.pem').write_text('-----BEGIN PRIVATE KEY-----')
+            (root / ".env").write_text("TOKEN=example")
+            (root / "test.pem").write_text("-----BEGIN PRIVATE KEY-----")
             issues = inspect_secret_files(root)
             self.assertEqual(len(issues), 2)
-            self.assertNotIn('example', str(issues))
+            self.assertNotIn("example", str(issues))
 
     def test_local_provider_detection(self):
         with tempfile.TemporaryDirectory() as tmp:
-            manifest = Path(tmp) / 'jobs.json'
-            manifest.write_text(json.dumps([{'app': 'amazon', 'device': 'test'}]))
-            result = subprocess.run([sys.executable, 'scripts/run_multi_app.py', str(manifest), '--providers-only'], capture_output=True, text=True, check=True)
-            self.assertEqual(result.stdout.strip(), 'local')
+            manifest = Path(tmp) / "jobs.json"
+            manifest.write_text(json.dumps([{"app": "amazon", "device": "test"}]))
+            result = subprocess.run(
+                [sys.executable, "scripts/run_multi_app.py", str(manifest), "--providers-only"],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            self.assertEqual(result.stdout.strip(), "local")

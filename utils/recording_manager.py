@@ -2,20 +2,21 @@ import base64
 from pathlib import Path
 
 from config.config_reader import config
-from utils.run_context import evidence_path
 from utils.artifact_manager import ArtifactManager
 from utils.logger import get_logger
+from utils.run_context import evidence_path
 
 logger = get_logger("RecordingManager")
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
-
 class RecordingManager:
     def __init__(self, driver, test_name):
 
-        self.directory = evidence_path(config, PROJECT_ROOT / "recordings" / config.get("framework", "application"))
+        self.directory = evidence_path(
+            config, PROJECT_ROOT / "recordings" / config.get("framework", "application")
+        )
         self.driver = driver
         self.test_name = test_name
         self.is_recording = False

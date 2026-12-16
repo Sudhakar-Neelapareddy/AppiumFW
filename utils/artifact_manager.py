@@ -5,19 +5,25 @@ from pathlib import Path
 from uuid import uuid4
 
 from config.config_reader import config
-from utils.run_context import evidence_path
 from utils.logger import get_logger, get_worker_id
+from utils.run_context import evidence_path
 
 logger = get_logger("ArtifactManager")
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
+
 def screenshot_directory(status="failures"):
-    return evidence_path(config, PROJECT_ROOT / "screenshots" / config.get("framework", "application")) / status
+    return (
+        evidence_path(config, PROJECT_ROOT / "screenshots" / config.get("framework", "application"))
+        / status
+    )
 
 
 def page_source_directory():
-    return evidence_path(config, PROJECT_ROOT / "reports" / config.get("framework", "application") / "page_sources")
+    return evidence_path(
+        config, PROJECT_ROOT / "reports" / config.get("framework", "application") / "page_sources"
+    )
 
 
 class ArtifactManager:

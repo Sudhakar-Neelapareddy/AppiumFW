@@ -1,4 +1,5 @@
 """Bounded reconnect checks; never restart shared ADB or an unknown emulator."""
+
 import time
 
 
@@ -16,5 +17,5 @@ def wait_for_device(device, probe, timeout=15, interval=2):
             pass
         remaining = deadline - time.monotonic()
         if remaining <= 0:
-            raise DeviceUnavailable(f'Device unavailable: {device}')
+            raise DeviceUnavailable(f"Device unavailable: {device}")
         time.sleep(min(interval, remaining))

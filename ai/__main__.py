@@ -68,7 +68,8 @@ def main():
     parser.add_argument("--approval", type=Path)
     args = parser.parse_args()
     try:
-        from ai.application_context import artifact_directory, application_name, report_scope
+        from ai.application_context import application_name, artifact_directory, report_scope
+
         application = application_name(args.app) if args.app else None
         run_id = None
         if args.report and args.command in {"analyze", "summary", "defects", "select-regression"}:
@@ -77,7 +78,11 @@ def main():
                 raise ValueError("Report application mismatch")
             application = application or source_app
         if args.output is None:
-            args.output = artifact_directory(application, "ai_drafts", run_id) if application else Path("reports/ai_drafts")
+            args.output = (
+                artifact_directory(application, "ai_drafts", run_id)
+                if application
+                else Path("reports/ai_drafts")
+            )
         config = AIConfig.load()
         budgets = {
             "analyze": 4096,

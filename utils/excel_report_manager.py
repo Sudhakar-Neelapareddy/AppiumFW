@@ -5,8 +5,8 @@ from uuid import uuid4
 
 from config.config_reader import config
 from utils.excel_writer import ExcelWriter
-from utils.run_context import failure_category
 from utils.logger import get_logger, get_worker_id
+from utils.run_context import failure_category
 
 logger = get_logger("ExcelReportManager")
 

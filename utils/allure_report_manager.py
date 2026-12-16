@@ -3,9 +3,9 @@ from pathlib import Path
 import allure
 
 from config.config_reader import config
-from utils.run_context import evidence_path
 from utils.cloud_config_manager import CloudConfigManager
 from utils.logger import get_logger, get_worker_id
+from utils.run_context import evidence_path
 
 logger = get_logger("AllureReportManager")
 

@@ -141,11 +141,14 @@ def write_exports(output, findings):
 def analyze_report(path: Path, provider):
     report = json.loads(path.read_text(encoding="utf-8"))
     from ai.application_context import report_scope
+
     application, run_id = report_scope(report)
     payload = build_payload(report)
     if application:
         payload["application"] = application
-    base = path.parent.parent.parent if run_id and path.parent.name == run_id else path.parent.parent
+    base = (
+        path.parent.parent.parent if run_id and path.parent.name == run_id else path.parent.parent
+    )
     evidence_root = base / "page_sources"
     output_root = base / "ai"
     if run_id:
@@ -157,9 +160,7 @@ def analyze_report(path: Path, provider):
         raise AIError("AI is disabled")
     local = {}
     for case in payload["failures_or_flaky"]:
-        details = local_recommendations(
-            report["test_results"][case["case"] - 1], evidence_root
-        )
+        details = local_recommendations(report["test_results"][case["case"] - 1], evidence_root)
         local[case["case"]] = details
         case["hierarchy_summaries"] = details["hierarchy_summaries"]
     instructions = (

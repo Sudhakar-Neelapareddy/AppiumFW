@@ -23,11 +23,20 @@ def test_evidence_paths(tmp_path, monkeypatch, app, stale):
         assert manager.capture_screenshot(driver, "failure").parent == (
             tmp_path / "screenshots" / app / "failures"
         )
-        assert manager.capture_final_screenshot(driver, "test").parent == tmp_path / "screenshots" / app / "success"
-        assert manager.capture_page_source(driver, "test").parent == tmp_path / "reports" / app / "page_sources"
+        assert (
+            manager.capture_final_screenshot(driver, "test").parent
+            == tmp_path / "screenshots" / app / "success"
+        )
+        assert (
+            manager.capture_page_source(driver, "test").parent
+            == tmp_path / "reports" / app / "page_sources"
+        )
         recorder = recording_manager.RecordingManager(driver, "test")
         for failed, status in ((True, "failures"), (False, "success")):
-            assert recorder.save_recording(base64.b64encode(b"test"), failed).parent == tmp_path / "recordings" / app / status
+            assert (
+                recorder.save_recording(base64.b64encode(b"test"), failed).parent
+                == tmp_path / "recordings" / app / status
+            )
     finally:
         config.config = original
 

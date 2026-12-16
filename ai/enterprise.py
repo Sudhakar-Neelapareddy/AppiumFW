@@ -32,7 +32,10 @@ def prepare(tracker, draft, index, project, site, assignee=None):
     if draft.get("kind") != "defects" or not 0 <= index < len(items):
         raise AIError("Select an existing defect draft")
     item = items[index]
-    if item.get("failure_category") == "infrastructure" or item.get("FailureCategory") == "infrastructure":
+    if (
+        item.get("failure_category") == "infrastructure"
+        or item.get("FailureCategory") == "infrastructure"
+    ):
         raise AIError("Infrastructure failures cannot be submitted as application defects")
     if item.get("diagnostic") is not False or item.get("flaky") is not False:
         raise AIError("Diagnostic or flaky drafts cannot be submitted")

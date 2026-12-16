@@ -37,7 +37,9 @@ def get_worker_id():
 
 def get_log_file():
 
-    directory = evidence_path(config, PROJECT_ROOT / "logs" / config.get("framework", "application"))
+    directory = evidence_path(
+        config, PROJECT_ROOT / "logs" / config.get("framework", "application")
+    )
     return directory / f"automation_{WORKER_ID}_{RUN_TIMESTAMP}_{os.getpid()}.log"
 
 
