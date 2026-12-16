@@ -13,6 +13,7 @@ from ai.generation import generate
 from ai.healing import plan
 from ai.locators import candidates
 from ai.provider import AIError, create_provider
+from ai.quality_gate import select_regression, validate_scripts
 from ai.report_analysis import analyze_report
 
 
@@ -21,6 +22,8 @@ def main():
     parser.add_argument(
         "command",
         choices=[
+            "validate-scripts",
+            "select-regression",
             "check",
             "smoke",
             "analyze",
@@ -38,6 +41,7 @@ def main():
             "submit",
         ],
     )
+    parser.add_argument("--changed", action="append", default=[])
     parser.add_argument("--report", type=Path)
     parser.add_argument("--requirements", type=Path)
     parser.add_argument("--output", type=Path, default=Path("reports/ai_drafts"))
@@ -152,6 +156,16 @@ def main():
                 if not f["diagnostic"]
             ]
             print("Draft saved:", save_draft(args.output, "defects", {"items": drafts}))
+        elif args.command in {"validate-scripts", "select-regression"}:
+            if args.report is None:
+                parser.error("--report is required")
+            report = read_json(args.report)
+            result = (
+                validate_scripts(report)
+                if args.command == "validate-scripts"
+                else select_regression(report, args.changed)
+            )
+            print("Draft saved:", save_draft(args.output, args.command, result))
         elif args.command == "evidence":
             provider = create_provider(config) if args.analyze_with_ai else None
             result = analyze_evidence(args.screenshot, args.log, args.xml, provider)
