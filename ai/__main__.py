@@ -9,6 +9,7 @@ from ai.advanced import compare_images, read_json, review, save_draft, summarize
 from ai.configuration import AIConfig
 from ai.enterprise import submit
 from ai.generation import generate
+from ai.healing import plan
 from ai.locators import candidates
 from ai.provider import AIError, create_provider
 from ai.report_analysis import analyze_report
@@ -26,6 +27,7 @@ def main():
             "scripts",
             "data",
             "locators",
+            "healing",
             "summary",
             "visual",
             "review",
@@ -39,6 +41,7 @@ def main():
     parser.add_argument("--output", type=Path, default=Path("reports/ai_drafts"))
     parser.add_argument("--xml", type=Path)
     parser.add_argument("--target")
+    parser.add_argument("--rank-with-ai", action="store_true")
     parser.add_argument("--baseline", type=Path)
     parser.add_argument("--actual", type=Path)
     parser.add_argument("--decision", choices=["approved", "rejected"])
@@ -63,6 +66,7 @@ def main():
             "data": 4096,
             "explore": 8192,
             "smoke": 64,
+            "healing": 512,
         }
         if args.command in budgets:
             config = replace(
@@ -142,6 +146,14 @@ def main():
                 if not f["diagnostic"]
             ]
             print("Draft saved:", save_draft(args.output, "defects", {"items": drafts}))
+        elif args.command == "healing":
+            if args.xml is None or not args.target:
+                parser.error("--xml and --target are required")
+            provider = create_provider(config) if args.rank_with_ai else None
+            print(
+                "Draft saved:",
+                save_draft(args.output, "healing", plan(args.xml, args.target, provider)),
+            )
         elif args.command == "locators":
             if args.xml is None or not args.target:
                 parser.error("--xml and --target are required")
