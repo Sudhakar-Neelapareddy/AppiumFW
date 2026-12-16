@@ -6,6 +6,7 @@ from selenium.common.exceptions import (
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
+from ai.runtime_healing import wait_with_recommendation
 from config.config_reader import config
 from utils.allure_step_manager import report_step
 from utils.exception_handler import ExceptionHandler
@@ -34,7 +35,9 @@ class BasePage:
             locator,
         )
 
-        return self.wait.until(EC.presence_of_element_located(locator))
+        return wait_with_recommendation(
+            self.wait, EC.presence_of_element_located(locator), self.driver, locator, self.logger
+        )
 
     @report_step("Click")
     def click(self, locator):
@@ -44,7 +47,9 @@ class BasePage:
             locator,
         )
 
-        self.wait.until(EC.element_to_be_clickable(locator)).click()
+        wait_with_recommendation(
+            self.wait, EC.element_to_be_clickable(locator), self.driver, locator, self.logger
+        ).click()
 
         self.logger.debug(
             "Element clicked successfully: %s",
@@ -59,7 +64,9 @@ class BasePage:
             locator,
         )
 
-        element = self.wait.until(EC.visibility_of_element_located(locator))
+        element = wait_with_recommendation(
+            self.wait, EC.visibility_of_element_located(locator), self.driver, locator, self.logger
+        )
 
         element.clear()
 
@@ -77,7 +84,9 @@ class BasePage:
             locator,
         )
 
-        return self.wait.until(EC.visibility_of_element_located(locator)).text
+        return wait_with_recommendation(
+            self.wait, EC.visibility_of_element_located(locator), self.driver, locator, self.logger
+        ).text
 
     # ==============================
     # Element Validation
@@ -161,7 +170,13 @@ class BasePage:
     @report_step("Wait for clickable")
     def wait_for_clickable(self, locator, timeout=None):
 
-        return self.get_wait(timeout).until(EC.element_to_be_clickable(locator))
+        return wait_with_recommendation(
+            self.get_wait(timeout),
+            EC.element_to_be_clickable(locator),
+            self.driver,
+            locator,
+            self.logger,
+        )
 
     # ==============================
     # Common Native Click Action
@@ -313,12 +328,24 @@ class BasePage:
     @report_step("Wait for presence")
     def wait_for_presence(self, locator, timeout=None):
 
-        return self.get_wait(timeout).until(EC.presence_of_element_located(locator))
+        return wait_with_recommendation(
+            self.get_wait(timeout),
+            EC.presence_of_element_located(locator),
+            self.driver,
+            locator,
+            self.logger,
+        )
 
     @report_step("Wait for visibility")
     def wait_for_visibility(self, locator, timeout=None):
 
-        return self.get_wait(timeout).until(EC.visibility_of_element_located(locator))
+        return wait_with_recommendation(
+            self.get_wait(timeout),
+            EC.visibility_of_element_located(locator),
+            self.driver,
+            locator,
+            self.logger,
+        )
 
     @report_step("Wait for all elements")
     def wait_for_all_elements(self, locator, timeout=None):
