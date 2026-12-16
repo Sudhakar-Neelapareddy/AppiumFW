@@ -44,7 +44,8 @@ def main():
     parser.add_argument("--changed", action="append", default=[])
     parser.add_argument("--report", type=Path)
     parser.add_argument("--requirements", type=Path)
-    parser.add_argument("--output", type=Path, default=Path("reports/ai_drafts"))
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--app")
     parser.add_argument("--xml", type=Path)
     parser.add_argument("--target")
     parser.add_argument("--screenshot", type=Path)
@@ -67,6 +68,15 @@ def main():
     parser.add_argument("--approval", type=Path)
     args = parser.parse_args()
     try:
+        from ai.application_context import artifact_directory, application_name, report_scope
+        application = application_name(args.app) if args.app else None
+        if args.report and args.command in {"analyze", "summary", "defects", "select-regression"}:
+            source_app, _ = report_scope(read_json(args.report))
+            if application and source_app and application != source_app:
+                raise ValueError("Report application mismatch")
+            application = application or source_app
+        if args.output is None:
+            args.output = artifact_directory(application, "ai_drafts") if application else Path("reports/ai_drafts")
         config = AIConfig.load()
         budgets = {
             "analyze": 4096,

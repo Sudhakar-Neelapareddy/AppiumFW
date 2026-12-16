@@ -142,6 +142,8 @@ class JSONReportManager:
 
         report_data = {
             "framework": "AppiumFW",
+            "application": config.get("framework", "application"),
+            "run_id": config.config.get("framework", "run_id", fallback=None),
             "suite": suite,
             "environment": config.get("framework", "environment"),
             "device": (

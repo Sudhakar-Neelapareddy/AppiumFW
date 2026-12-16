@@ -8,7 +8,7 @@ from ai.advanced import save_draft
 from ai.healing import plan
 
 
-def recommend(driver, locator, output=Path("reports/ai_healing")):
+def recommend(driver, locator, output=None):
     if os.getenv("AI_HEALING_ENABLED", "false").lower() != "true":
         return None
     if not isinstance(locator, (tuple, list)) or len(locator) != 2:
@@ -20,6 +20,11 @@ def recommend(driver, locator, output=Path("reports/ai_healing")):
         or not target.strip()
     ):
         return None
+    if output is None:
+        from config.config_reader import config
+        from ai.application_context import artifact_directory
+        output = artifact_directory(config.get("framework", "application"), "ai_healing",
+                                    config.config.get("framework", "run_id", fallback=None))
     raw = driver.page_source.encode("utf-8")
     if len(raw) > 2_000_000:
         return None

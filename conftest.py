@@ -656,11 +656,11 @@ def pytest_collection_finish(session):
         raise pytest.UsageError("Cloud diagnostic requires the LambdaTest provider")
 
     if session.config.appiumfw_provider == "lambdatest" and not session.config.option.collectonly:
-        allowed = session.config.rootpath / "diagnostics" / "test_cloud_session.py"
-        if framework_config.get("framework", "application") != "proverbial" or any(
-            item.path != allowed for item in session.items
-        ):
-            raise pytest.UsageError("Cloud runtime requires the dedicated Proverbial diagnostic")
+        for item in session.items:
+            if item.path == cloud_diagnostic:
+                continue
+            if not item.path.is_relative_to(session.config.rootpath / "tests") or not item.get_closest_marker("mobile"):
+                raise pytest.UsageError("Cloud runtime requires mobile application tests or the cloud diagnostic")
 
     if any(item.get_closest_marker("flaky") for item in session.items):
         raise pytest.UsageError("Use centralized retry settings instead of flaky markers")

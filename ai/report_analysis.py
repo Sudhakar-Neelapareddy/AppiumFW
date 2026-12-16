@@ -140,7 +140,17 @@ def write_exports(output, findings):
 
 def analyze_report(path: Path, provider):
     report = json.loads(path.read_text(encoding="utf-8"))
+    from ai.application_context import report_scope
+    application, run_id = report_scope(report)
     payload = build_payload(report)
+    if application:
+        payload["application"] = application
+    base = path.parent.parent.parent if run_id and path.parent.name == run_id else path.parent.parent
+    evidence_root = base / "page_sources"
+    output_root = base / "ai"
+    if run_id:
+        evidence_root = evidence_root / run_id
+        output_root = output_root / run_id
     if not payload["failures_or_flaky"]:
         return None
     if not provider.config.enabled:
@@ -148,7 +158,7 @@ def analyze_report(path: Path, provider):
     local = {}
     for case in payload["failures_or_flaky"]:
         details = local_recommendations(
-            report["test_results"][case["case"] - 1], path.parent.parent / "page_sources"
+            report["test_results"][case["case"] - 1], evidence_root
         )
         local[case["case"]] = details
         case["hierarchy_summaries"] = details["hierarchy_summaries"]
@@ -168,7 +178,7 @@ def analyze_report(path: Path, provider):
         finding["review_status"] = "Pending QA review"
         finding["local_evidence"] = local[finding["case"]]
         finding["evidence"] = {k: row.get(k) for k in ("Screenshot", "PageSource", "Recording")}
-    output = path.parent.parent / "ai" / f"analysis_{uuid4().hex}.json"
+    output = output_root / f"analysis_{uuid4().hex}.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(
         json.dumps(

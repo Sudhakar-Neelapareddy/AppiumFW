@@ -54,7 +54,7 @@ class CloudConfigManager:
             ),
             "app_id": os.getenv(
                 "LT_APP_ID",
-                framework_config.get("application_assets", "cloud_app_id") or config["app_id"],
+                framework_config.get("application_assets", "cloud_app_id") or (config["app_id"] if framework_config.get("framework", "application") == "proverbial" else ""),
             ),
             "real_device": config.getboolean("real_device"),
             "build_name": config["build_name"],
