@@ -50,3 +50,40 @@ def test_reject(setup, change):
     with pytest.raises(AIError):
         recover(driver, draft, plan, approval, output)
     element.click.assert_not_called()
+
+
+@pytest.mark.parametrize("mode", ["accessibility", "descendant_text"])
+@pytest.mark.parametrize("valid", [True, False])
+def test_explicit_identity(setup, mode, valid):
+    driver, element, draft, _, _, output = setup
+    element.text = ""
+    child = Mock(text="Welcome" if valid else "Wrong")
+    child.is_displayed.return_value = True
+    element.find_elements.return_value = [child]
+    element.get_attribute.return_value = "Welcome" if valid else "Wrong"
+    plan = preview(draft, 0, "app", ".Main", "Welcome", output, identity_mode=mode)
+    approval = review(plan, "approved", "QA", output)
+    if valid:
+        assert recover(driver, draft, plan, approval, output) is element
+    else:
+        with pytest.raises(AIError):
+            recover(driver, draft, plan, approval, output)
+    element.click.assert_not_called()
+
+
+@pytest.mark.parametrize("duplicate", [True, False])
+def test_descendant_ambiguity(setup, duplicate):
+    driver, element, draft, _, _, output = setup
+    child = Mock(text="Welcome")
+    child.is_displayed.return_value = duplicate
+    element.find_elements.return_value = [child, child] if duplicate else [child]
+    plan = preview(draft, 0, "app", ".Main", "Welcome", output, identity_mode="descendant_text")
+    approval = review(plan, "approved", "QA", output)
+    with pytest.raises(AIError):
+        recover(driver, draft, plan, approval, output)
+
+
+def test_invalid_identity_mode(setup):
+    _, _, draft, _, _, output = setup
+    with pytest.raises(AIError):
+        preview(draft, 0, "app", ".Main", "Welcome", output, identity_mode="auto")

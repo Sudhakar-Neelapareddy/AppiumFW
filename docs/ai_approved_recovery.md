@@ -15,3 +15,16 @@ plan = preview(draft, 0, "example.app", ".Main", "Welcome", output)
 approval = review(plan, "approved", "QA reviewer", output)
 element = recover(driver, draft, plan, approval, output)
 ```
+
+## Explicit identity modes
+
+`preview(..., identity_mode="accessibility")` checks exact content-desc;
+`identity_mode="descendant_text"` checks exactly one matching descendant and its visibility.
+Default `text` retains the previous direct-text behavior, including older previews.
+The mode is bound into the reviewed preview digest. No fallback between modes occurs.
+Descendant checks may be slower on large hierarchies; identity is not semantic proof.
+
+The opt-in `diagnostics/test_ai_live_recovery.py` uses Cashify's Apple brand card,
+checks a controlled timeout and both new modes, and rejects incorrect identity.
+Its approvals are synthetic test fixtures, not authenticated human approvals.
+It does not click the recovered element or invoke Claude. Run sequentially only.

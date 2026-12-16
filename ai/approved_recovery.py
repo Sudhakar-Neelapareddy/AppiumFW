@@ -16,7 +16,12 @@ def _load(path):
     return json.loads(raw), hashlib.sha256(raw).hexdigest()
 
 
-def preview(draft, index, package, activity, expected_text, output):
+IDENTITY_MODES = {"text", "accessibility", "descendant_text"}
+
+
+def preview(draft, index, package, activity, expected_text, output, *, identity_mode="text"):
+    if identity_mode not in IDENTITY_MODES:
+        raise AIError("Unsupported identity mode")
     report, digest = _load(draft)
     if (
         report.get("kind") != "runtime_healing"
@@ -38,8 +43,22 @@ def preview(draft, index, package, activity, expected_text, output):
             "package": package,
             "activity": activity,
             "expected_text": expected_text,
+            "identity_mode": identity_mode,
         },
     )
+
+
+def _identity_matches(element, mode, expected):
+    if mode == "text":
+        return element.text == expected
+    if mode == "accessibility":
+        return element.get_attribute("content-desc") == expected
+    if mode == "descendant_text":
+        matches = [
+            child for child in element.find_elements("xpath", ".//*") if child.text == expected
+        ]
+        return len(matches) == 1 and matches[0].is_displayed()
+    raise AIError("Unsupported identity mode")
 
 
 def recover(driver, draft, preview_path, review_path, output):
@@ -65,6 +84,9 @@ def recover(driver, draft, preview_path, review_path, output):
         for k in ("package", "activity", "expected_text")
     ):
         raise AIError("Missing identity constraints")
+    mode = plan.get("identity_mode", "text")
+    if mode not in IDENTITY_MODES:
+        raise AIError("Unsupported identity mode")
     audit = {"preview_sha256": digest, "result": "rejected", "original_failure_preserved": True}
     try:
         if driver.current_package != plan["package"] or driver.current_activity != plan["activity"]:
@@ -73,7 +95,7 @@ def recover(driver, draft, preview_path, review_path, output):
         if (
             len(matches) != 1
             or not matches[0].is_displayed()
-            or matches[0].text != plan["expected_text"]
+            or not _identity_matches(matches[0], mode, plan["expected_text"])
         ):
             raise AIError("Element identity checks failed")
         if driver.current_package != plan["package"] or driver.current_activity != plan["activity"]:
