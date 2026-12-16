@@ -11,6 +11,7 @@ from driver.driver_factory import create_driver, get_execution_provider
 from utils.allure_classification_manager import AllureClassificationManager
 from utils.allure_report_manager import AllureReportManager
 from utils.application_manager import ApplicationManager
+from utils.application_selection import matches_application
 from utils.artifact_manager import ArtifactManager
 from utils.cli_manager import CLIManager
 from utils.cloud_config_manager import CloudConfigManager
@@ -277,11 +278,6 @@ def pytest_configure(config):
 
         provider = get_execution_provider(config.getoption("--provider"))
         config.appiumfw_provider = provider
-        if (
-            framework_config.get("framework", "application") == "proverbial"
-            and provider != "lambdatest"
-        ):
-            raise ValueError("Proverbial is currently registered for cloud validation only")
         if config.option.collectonly:
             # Discovery must not initialize runtime reporters or cloud sessions.
             config.option.htmlpath = None
@@ -616,16 +612,26 @@ def pytest_sessionstart(session):
 
 def pytest_collection_modifyitems(config, items):
     suite = config.getoption("--suite")
-    if suite is None:
-        return
-    selected = [item for item in items if matches_suite(item, suite)]
-    deselected = [item for item in items if not matches_suite(item, suite)]
+    application = framework_config.get("framework", "application")
+    selected = [
+        item for item in items
+        if matches_application(item.path.relative_to(config.rootpath), application)
+        and (suite is None or matches_suite(item, suite))
+    ]
+    selected_ids = {id(item) for item in selected}
+    deselected = [item for item in items if id(item) not in selected_ids]
     items[:] = selected
     if deselected:
         config.hook.pytest_deselected(items=deselected)
 
 
 def pytest_collection_finish(session):
+    cloud_diagnostic = session.config.rootpath / "diagnostics" / "test_cloud_session.py"
+    if session.config.appiumfw_provider == "local" and any(
+        item.path == cloud_diagnostic for item in session.items
+    ):
+        raise pytest.UsageError("Cloud diagnostic requires the LambdaTest provider")
+
     if session.config.appiumfw_provider == "lambdatest" and not session.config.option.collectonly:
         allowed = session.config.rootpath / "diagnostics" / "test_cloud_session.py"
         if framework_config.get("framework", "application") != "proverbial" or any(

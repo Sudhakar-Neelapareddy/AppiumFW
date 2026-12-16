@@ -11,29 +11,24 @@ logger = get_logger("ArtifactManager")
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-SCREENSHOT_DIRECTORY = (
-    PROJECT_ROOT / "screenshots" / config.get("framework", "application") / "failures"
-)
+def screenshot_directory(status="failures"):
+    return PROJECT_ROOT / "screenshots" / config.get("framework", "application") / status
 
-FINAL_SCREENSHOT_DIRECTORY = (
-    PROJECT_ROOT / "screenshots" / config.get("framework", "application") / "success"
-)
 
-PAGE_SOURCE_DIRECTORY = (
-    PROJECT_ROOT / "reports" / config.get("framework", "application") / "page_sources"
-)
+def page_source_directory():
+    return PROJECT_ROOT / "reports" / config.get("framework", "application") / "page_sources"
 
 
 class ArtifactManager:
     @staticmethod
     def create_directories():
 
-        SCREENSHOT_DIRECTORY.mkdir(
+        screenshot_directory().mkdir(
             parents=True,
             exist_ok=True,
         )
 
-        PAGE_SOURCE_DIRECTORY.mkdir(
+        page_source_directory().mkdir(
             parents=True,
             exist_ok=True,
         )
@@ -68,8 +63,9 @@ class ArtifactManager:
         return f"{worker_id}_{safe_name}_{safe_phase}_{timestamp}_{process_id}_{unique_id}"
 
     @staticmethod
-    def capture_screenshot(driver, filename, directory=SCREENSHOT_DIRECTORY):
+    def capture_screenshot(driver, filename, directory=None):
 
+        directory = screenshot_directory() if directory is None else directory
         screenshot_path = directory / f"{filename}.png"
 
         try:
@@ -101,7 +97,7 @@ class ArtifactManager:
     def capture_final_screenshot(cls, driver, test_name):
         try:
             filename = cls.generate_filename(test_name, phase="final")
-            return cls.capture_screenshot(driver, filename, FINAL_SCREENSHOT_DIRECTORY)
+            return cls.capture_screenshot(driver, filename, screenshot_directory("success"))
         except Exception:
             logger.exception("Failed to capture final screenshot")
             return None
@@ -109,10 +105,10 @@ class ArtifactManager:
     @staticmethod
     def capture_page_source(driver, filename):
 
-        source_path = PAGE_SOURCE_DIRECTORY / f"{filename}.xml"
+        source_path = page_source_directory() / f"{filename}.xml"
 
         try:
-            PAGE_SOURCE_DIRECTORY.mkdir(
+            page_source_directory().mkdir(
                 parents=True,
                 exist_ok=True,
             )

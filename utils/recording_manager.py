@@ -9,16 +9,12 @@ logger = get_logger("RecordingManager")
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-RECORDING_DIRECTORY = PROJECT_ROOT / "recordings" / config.get("framework", "application")
-
-FAILURE_DIRECTORY = RECORDING_DIRECTORY / "failures"
-
-SUCCESS_DIRECTORY = RECORDING_DIRECTORY / "success"
 
 
 class RecordingManager:
     def __init__(self, driver, test_name):
 
+        self.directory = PROJECT_ROOT / "recordings" / config.get("framework", "application")
         self.driver = driver
         self.test_name = test_name
         self.is_recording = False
@@ -138,11 +134,11 @@ class RecordingManager:
 
         try:
             if failed:
-                directory = FAILURE_DIRECTORY
+                directory = self.directory / "failures"
                 status = "failed"
 
             else:
-                directory = SUCCESS_DIRECTORY
+                directory = self.directory / "success"
                 status = "passed"
 
             directory.mkdir(
