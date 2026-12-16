@@ -87,7 +87,7 @@ fi
 [[ -x "$PYTHON_BIN" ]] ||
     fail "Python executable not found: $PYTHON_BIN"
 
-[[ "$APPLICATION" == "cashify" ]] || fail "Only Cashify suite is registered."
+[[ "$APPLICATION" =~ ^[a-z][a-z0-9_]{0,63}$ && -f "config/applications/$APPLICATION.ini" ]] || fail "Unknown application profile."
 
 PYTEST_ARGS=(
     "--suite=$TEST_SUITE"
@@ -206,7 +206,7 @@ set -e
 printf '%s\n' "$result" > artifacts/ci/pytest-exit-code.txt
 # Workspace is fresh in Jenkins. Refuse ambiguous reports rather than choosing stale evidence.
 shopt -s nullglob
-reports=(reports/"$APPLICATION"/json/execution_results_*.json)
+reports=(reports/"$APPLICATION"/json/*/execution_results_*.json reports/"$APPLICATION"/json/execution_results_*.json)
 if [[ ${#reports[@]} == 1 ]]; then
     for task in summary defects; do
         "$PYTHON_BIN" -m ai "$task" --report "${reports[0]}" --output reports/ai_drafts ||

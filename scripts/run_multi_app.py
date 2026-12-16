@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import time
+from uuid import uuid4
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,6 +44,10 @@ def build_jobs(jobs, root=ROOT):
                 if key == 'cloud_app_id' and not value.startswith('lt://'):
                     raise ValueError('Invalid cloud application ID')
                 env[variable] = value
+        environment = job.get('environment', 'qa')
+        if environment not in ('qa', 'staging'):
+            raise ValueError('Invalid environment')
+        command += ['--env=' + environment, '--junitxml=' + str(root / 'reports' / app / 'junit' / (uuid4().hex + '.xml'))]
         if 'suite' in job:
             if job['suite'] not in SUITES:
                 raise ValueError('Invalid suite')

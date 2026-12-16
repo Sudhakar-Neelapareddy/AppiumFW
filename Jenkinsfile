@@ -7,15 +7,18 @@ pipeline {
 
     choice(
         name: 'EXECUTION_MODE',
-        choices: ['static', 'automation', 'ai_diagnostic'],
+        choices: ['static', 'automation', 'ai_diagnostic', 'multi_app'],
         description: 'Select framework validation or mobile automation'
     )
 
-    choice(
+    string(
         name: 'APPLICATION',
-        choices: ['cashify'],
+        defaultValue: 'cashify',
+        trim: true,
         description: 'Registered application test suite'
     )
+
+    text(name: 'MULTI_APP_MANIFEST', defaultValue: '[]', description: 'JSON jobs; no credentials')
 
     choice(
         name: 'ENVIRONMENT',
@@ -391,7 +394,7 @@ echo "AI Enabled: ${params.AI_ENABLED}"
             }
         }
         stage('Prepare Automation Execution') {
-            when { expression { params.EXECUTION_MODE != 'ai_diagnostic' } }
+            when { expression { params.EXECUTION_MODE in ['static', 'automation'] } }
 
             steps {
 
@@ -416,6 +419,15 @@ echo "AI Enabled: ${params.AI_ENABLED}"
                     } else {
                         sh 'bash scripts/run_tests.sh'
                     }
+                }
+            }
+        }
+        stage('Multi-application execution') {
+            when { expression { params.EXECUTION_MODE == 'multi_app' } }
+            steps {
+                writeFile file: 'multi-app-manifest.json', text: params.MULTI_APP_MANIFEST
+                withCredentials([usernamePassword(credentialsId: 'appiumfw-lambdatest-credentials', usernameVariable: 'LT_USERNAME', passwordVariable: 'LT_ACCESS_KEY')]) {
+                    sh 'set +x; mkdir -p artifacts/ci; touch artifacts/ci/runtime-started; .venv/bin/python scripts/run_multi_app.py multi-app-manifest.json --cloud-limit "$LT_MAX_WORKERS"'
                 }
             }
         }
@@ -457,10 +469,14 @@ echo "AI Enabled: ${params.AI_ENABLED}"
                     }
                 }
                 // Runtime publishers deliberately remain gated until execution is enabled.
-                if (params.EXECUTION_MODE == 'automation' && fileExists('artifacts/ci/runtime-started')) {
+                if (params.EXECUTION_MODE in ['automation', 'multi_app'] && fileExists('artifacts/ci/runtime-started')) {
+                    sh '.venv/bin/python scripts/build_dashboard.py'
+                    if (params.ARCHIVE_EVIDENCE) {
+                        archiveArtifacts artifacts: 'artifacts/dashboard/index.html', allowEmptyArchive: true
+                    }
                     archiveArtifacts artifacts: 'artifacts/ci/pytest-exit-code.txt', allowEmptyArchive: true
-                    if (fileExists('reports/cashify/junit/results.xml')) {
-                        junit testResults: 'reports/cashify/junit/results.xml'
+                    if (params.ARCHIVE_EVIDENCE) {
+                        junit testResults: 'reports/*/junit/**/*.xml', allowEmptyResults: true
                     }
                     if (params.ARCHIVE_EVIDENCE) {
                     archiveArtifacts artifacts: 'reports/defect_tracking/**/*.xlsx,reports/ai_drafts/**/*.json,reports/*/ai/**,reports/*/html/**/*.html,reports/*/excel/**/*.xlsx,reports/*/json/**/*.json,reports/*/junit/**/*.xml,reports/*/allure-results/**,reports/*/allure-report/**', allowEmptyArchive: true

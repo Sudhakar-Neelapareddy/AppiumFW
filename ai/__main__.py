@@ -154,10 +154,13 @@ def main():
         elif args.command == "defects":
             if args.report is None:
                 parser.error("--report is required")
-            summary = summarize(read_json(args.report))
+            source_report = read_json(args.report)
+            summary = summarize(source_report)
             drafts = [
                 {
                     **f,
+                    "application": source_report.get("application") or application,
+                    "environment": source_report.get("environment"),
                     "title": "Investigate execution failure",
                     "status": "Unconfirmed",
                     "steps": "QA must reproduce and supply expected/actual results",
