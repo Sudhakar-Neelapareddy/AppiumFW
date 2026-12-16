@@ -1,0 +1,74 @@
+# Framework operations guide
+
+## Architecture
+
+`config/` holds defaults, environment and application profiles. `conftest.py` coordinates PyTest configuration, fixtures, execution and reporting. `driver/` contains provider selection, capabilities, device health/readiness, port management and cooperative resource leases. `pages/` and `components/` implement UI interactions and recovery; `tests/` contains application tests (legacy flat tests belong to Cashify). `utils/` provides shared execution/reporting services. `ai/` contains optional generation, analysis and locator recommendation workflows; `defect_tracking/` handles defect drafts and provider submission. `scripts/` provides operational entry points; `diagnostics/` contains framework checks. `Jenkinsfile` defines CI orchestration.
+
+## Application onboarding
+
+```bash
+python scripts/onboard_application.py example_app com.example.app auto
+python -m pytest tests/ --app=example_app --suite=smoke --collect-only -q
+```
+
+Use a real authorized package and activity in place of the example. The scaffold creates a profile, page package and package-identity smoke test; it refuses to overwrite existing application paths. Add application-specific page objects, test data, fixtures and assertions before claiming functional coverage. Install the app and run a local smoke test using the README command with the new app name.
+
+## Parallel and multi-app execution
+
+Same-app PyTest workers and independent multi-app subprocesses are different mechanisms. Inspect `python -m pytest --help` for parallel flags and configure distinct devices. The host-local lease uses cooperative file locks scoped to the OS user; it does not coordinate other hosts or unrelated tools. Do not share devices with external runs.
+
+Example manifest (replace both device IDs):
+
+```json
+[
+  {"app":"cashify","provider":"local","device":"DEVICE_A","suite":"smoke","environment":"qa"},
+  {"app":"amazon","provider":"local","device":"DEVICE_B","suite":"smoke","environment":"qa"}
+]
+```
+
+```bash
+python scripts/run_multi_app.py manifest.json --dry-run
+python scripts/run_multi_app.py manifest.json
+```
+
+The orchestrator uses separate sequential PyTest processes and unique JUnit paths. Verify actual overlapping sessions, distinct ports and cleanup from runtime evidence. Do not use an unstable emulator for release certification.
+
+## LambdaTest
+
+Requires an automation-enabled account, authorized uploaded APK, supported device/version and available concurrency. Configure `LT_USERNAME`, `LT_ACCESS_KEY`, `LT_APP_ID`, `LT_DEVICE_NAME`, `LT_PLATFORM_VERSION` securely outside source. For the Proverbial diagnostic:
+
+```bash
+python -m pytest diagnostics/test_cloud_session.py --app=proverbial --provider=lambdatest --parallel=false
+```
+
+For a cloud manifest job use provider `lambdatest` and fields `cloud_app_id` (lt:// ID), `cloud_device`, `platform_version`, app and suite. Set `--cloud-limit` to the confirmed account allowance. This limits cloud jobs within one orchestrator invocation, not globally. Cloud worker parallelism inside a single PyTest process is not supported. Live cloud access is currently blocked.
+
+## AI and defect management
+
+```bash
+python -m ai --help
+python -m ai check
+python -m defect_tracking --help
+python -m defect_tracking check
+python -m defect_tracking export --report PATH_TO_JSON_REPORT
+```
+
+AI features are opt-in. Configure provider credentials through environment variables or Jenkins credentials. Runtime locator recommendations (`AI_HEALING_ENABLED=true`) preserve the original timeout; they do not silently pass failed tests or automatically click suggested elements. Review candidates, generated tests and defect drafts before use. Approved recovery is a controlled workflow, not unrestricted self-healing. See `ai_runtime_healing.md`, `ai_approved_recovery.md`, `ai_quality_gate.md` and `defect_tracking_configuration.md` for detailed workflows. Verify current CLI help before submitting defects. Use authorized test data and explicit approval; do not enable remote submission merely to validate configuration.
+
+## Jenkins
+
+Use a configured agent with labels `macos`, `android`, `appium`, `local`, access to the repository and required runtime tools. Start with `EXECUTION_MODE=static`. For a local smoke build choose `automation`, `APPLICATION=amazon`, `ENVIRONMENT=qa`, `TEST_SUITE=smoke`, `EXECUTION_PROVIDER=local`, `DEVICE_TYPE=physical`, `DEVICE_SELECTION=manual`, and set `DEVICE_IDS` to the connected device. Keep parallel, retry, AI and evidence archiving disabled initially. Use `multi_app` with a validated JSON manifest for independent jobs. Store secrets in Jenkins credentials, not parameters or manifests. Latest live pipeline execution is not yet verified.
+
+## Reports and dashboard
+
+Application-specific reports are under `reports/<app>/`, with run-specific directories for HTML, Excel, JSON and AI healing; JUnit paths are independently generated by the orchestrator. Evidence and logs may have separate application-specific roots. Use actual output paths printed by the runner. Generate the offline dashboard:
+
+```bash
+python scripts/build_dashboard.py --reports reports --output artifacts/dashboard/index.html
+```
+
+Open the resulting HTML locally. It is a snapshot, not a real-time monitor. Reports, screenshots, recordings, page sources and logs can contain sensitive data. Restrict access and apply retention rules.
+
+## Troubleshooting
+
+Check ADB connectivity and Appium status before debugging tests. For notification overlays, unlock the device manually if necessary; readiness handling does not bypass secure locks. For socket hangups inspect Appium/device logs and rerun the affected test only after restoring device health. Do not classify infrastructure errors as confirmed application defects. Retries are disabled by default; if enabled, preserve flaky outcomes and investigate causes.
