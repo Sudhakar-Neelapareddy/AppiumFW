@@ -5,6 +5,7 @@ from uuid import uuid4
 
 from config.config_reader import config
 from utils.excel_writer import ExcelWriter
+from utils.run_context import failure_category
 from utils.logger import get_logger, get_worker_id
 
 logger = get_logger("ExcelReportManager")
@@ -35,6 +36,7 @@ class ExcelReportManager:
         "Provider",
         "CloudSessionID",
         "CloudSessionDetails",
+        "FailureCategory",
     ]
 
     def __init__(self, collection_only=False):
@@ -241,6 +243,7 @@ class ExcelReportManager:
                 "duration": duration,
                 "failure_phase": failure_phase,
                 "failure_reason": failure_reason,
+                "failure_category": failure_category(reports),
                 "screenshot": screenshot,
                 "page_source": page_source,
                 "recording": str(recording or ""),
@@ -263,6 +266,7 @@ class ExcelReportManager:
                 provider,
                 cloud_details.get("session_id", ""),
                 json.dumps(cloud_details, ensure_ascii=False),
+                failure_category(reports),
             ]
         )
         if item.nodeid in self.record_indices:

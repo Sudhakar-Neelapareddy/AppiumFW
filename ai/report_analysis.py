@@ -22,6 +22,10 @@ CATEGORIES = {"application", "automation", "environment", "data", "unknown", "di
 def build_payload(report):
     failures = []
     for index, row in enumerate(report["test_results"], 1):
+        if row.get("FailureCategory") == "infrastructure" or any(
+            a.get("failure_category") == "infrastructure" for a in row.get("AttemptHistory", [])
+        ):
+            continue
         if row.get("Status") != "FAILED" and row.get("Flaky") is not True:
             continue
         attempts = []

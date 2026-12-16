@@ -3,6 +3,7 @@ from pathlib import Path
 import allure
 
 from config.config_reader import config
+from utils.run_context import evidence_path
 from utils.cloud_config_manager import CloudConfigManager
 from utils.logger import get_logger, get_worker_id
 
@@ -57,7 +58,7 @@ class AllureReportManager:
             cls.PROJECT_ROOT / "reports" / config.get("framework", "application") / "allure-results"
         )
 
-        if directory != expected_directory:
+        if directory != evidence_path(config, expected_directory):
             raise ValueError(
                 "Allure results must use the dedicated reports/<application>/allure-results directory"
             )
@@ -78,7 +79,7 @@ class AllureReportManager:
             cls.PROJECT_ROOT / "reports" / config.get("framework", "application") / "allure-report"
         )
 
-        if directory != expected_directory:
+        if directory != evidence_path(config, expected_directory):
             raise ValueError(
                 "Allure dashboard must use the dedicated reports/<application>/allure-report directory"
             )

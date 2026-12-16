@@ -4,6 +4,7 @@ from datetime import datetime
 from pathlib import Path
 
 from config.config_reader import config
+from utils.run_context import evidence_path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
@@ -35,7 +36,7 @@ def get_worker_id():
 
 def get_log_file():
 
-    directory = PROJECT_ROOT / "logs" / config.get("framework", "application")
+    directory = evidence_path(config, PROJECT_ROOT / "logs" / config.get("framework", "application"))
     return directory / f"automation_{WORKER_ID}_{RUN_TIMESTAMP}_{os.getpid()}.log"
 
 

@@ -30,6 +30,10 @@ def summarize(report):
     rows = report["test_results"]
     findings = []
     for row in rows:
+        if row.get("FailureCategory") == "infrastructure" or any(
+            a.get("failure_category") == "infrastructure" for a in row.get("AttemptHistory", [])
+        ):
+            continue
         diagnostic = (
             str(row.get("TestFile", ""))
             .replace("\\", "/")

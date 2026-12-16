@@ -463,14 +463,13 @@ echo "AI Enabled: ${params.AI_ENABLED}"
                         junit testResults: 'reports/cashify/junit/results.xml'
                     }
                     if (params.ARCHIVE_EVIDENCE) {
-                    archiveArtifacts artifacts: 'reports/defect_tracking/**/*.xlsx,reports/ai_drafts/**/*.json,reports/cashify/ai/**,reports/cashify/html/**/*.html,reports/cashify/excel/**/*.xlsx,reports/cashify/json/**/*.json,reports/cashify/junit/**/*.xml,reports/cashify/allure-results/**,reports/cashify/allure-report/**', allowEmptyArchive: true
-                    if (fileExists('reports/cashify/html/index.html')) {
-                        publishHTML(target: [reportDir: 'reports/cashify/html', reportFiles: 'index.html', reportName: 'HTML Report', keepAll: true, alwaysLinkToLastBuild: false, allowMissing: false])
+                    archiveArtifacts artifacts: 'reports/defect_tracking/**/*.xlsx,reports/ai_drafts/**/*.json,reports/*/ai/**,reports/*/html/**/*.html,reports/*/excel/**/*.xlsx,reports/*/json/**/*.json,reports/*/junit/**/*.xml,reports/*/allure-results/**,reports/*/allure-report/**', allowEmptyArchive: true
+                    // Run-scoped reports are archived recursively above. Publish Allure from actual run directories.
+                    def allurePaths = sh(script: "find reports -type d -path '*/allure-results/*' -prune 2>/dev/null || true", returnStdout: true).trim()
+                    if (allurePaths) {
+                        allure results: allurePaths.readLines().collect { [path: it] }, reportBuildPolicy: 'ALWAYS'
                     }
-                    if (fileExists('reports/cashify/allure-results')) {
-                        allure results: [[path: 'reports/cashify/allure-results']], reportBuildPolicy: 'ALWAYS'
-                    }
-                        archiveArtifacts artifacts: 'screenshots/**/*.png,recordings/**/*.mp4,reports/cashify/page_sources/**/*.xml,logs/**/*.log', allowEmptyArchive: true
+                        archiveArtifacts artifacts: 'screenshots/**/*.png,recordings/**/*.mp4,reports/*/page_sources/**/*.xml,logs/**/*.log', allowEmptyArchive: true
                     }
                 }
             }

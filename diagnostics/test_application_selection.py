@@ -17,6 +17,9 @@ from utils.application_selection import matches_application
         ("diagnostics/test_ai_live_recovery.py", "proverbial", False),
         ("diagnostics/test_ai_live_recovery.py", "cashify", True),
         ("diagnostics/test_ai_healing.py", "proverbial", True),
+        ("tests/amazon/test_home.py", "amazon", True),
+        ("tests/amazon/test_home.py", "cashify", False),
+        ("tests/future_app/test_home.py", "future_app", True),
         ("unknown/test_home.py", "cashify", False),
     ],
 )

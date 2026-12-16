@@ -7,6 +7,11 @@ from selenium.common.exceptions import InvalidSessionIdException
 
 from config.config_reader import config
 from config.config_reader import config as framework_config
+from utils.run_context import configure_run, new_run_id
+from driver.resource_lease import ResourceLease
+from driver.port_manager import PortManager
+from driver.device_health import DeviceUnavailable, wait_for_device
+from driver.device_manager import get_connected_devices
 from driver.driver_factory import create_driver, get_execution_provider
 from utils.allure_classification_manager import AllureClassificationManager
 from utils.allure_report_manager import AllureReportManager
@@ -53,6 +58,17 @@ def driver(request):
 
     try:
         assignment = request.config.appiumfw_assignment
+
+        if request.config.appiumfw_provider == "local":
+            # Sequential runs acquire lazily so offline diagnostics remain usable.
+            if not assignment["ports"]:
+                lease = ResourceLease()
+                request.config.add_cleanup(lease.close)
+                assignment["ports"] = lease.reserve(
+                    {"master": assignment["device_id"]}, PortManager.get_base_ports(),
+                    PortManager.is_port_available,
+                )["master"]
+            wait_for_device(assignment["device_id"], get_connected_devices)
 
         appium_driver = create_driver(
             device_id=assignment["device_id"]
@@ -273,9 +289,6 @@ def pytest_configure(config):
 
         framework_config.apply_overrides(overrides)
 
-        if framework_config.get("framework", "application") not in ("cashify", "proverbial"):
-            raise ValueError("Unknown registered application")
-
         provider = get_execution_provider(config.getoption("--provider"))
         config.appiumfw_provider = provider
         if config.option.collectonly:
@@ -304,6 +317,9 @@ def pytest_configure(config):
             cloud = CloudConfigManager.validate_configuration()
         ConfigValidator.validate(provider=provider)
 
+        run_id = config.workerinput["appiumfw_run_id"] if hasattr(config, "workerinput") else new_run_id()
+        config.appiumfw_run_id = run_id
+        configure_run(framework_config, run_id)
         configure_log_level()
 
         ParallelExecutionManager.configure_pytest(config)
@@ -319,7 +335,13 @@ def pytest_configure(config):
             configure_worker_context(assignment["device_id"])
 
         elif framework_config.get_boolean("parallel", "enabled"):
-            config.appiumfw_execution_plan = ExecutionValidationManager.validate_execution()
+            config.appiumfw_execution_plan = ExecutionValidationManager.validate_execution(reserve_ports=False)
+            lease = ResourceLease()
+            config.add_cleanup(lease.close)
+            plan = config.appiumfw_execution_plan
+            plan["port_assignments"] = lease.reserve(
+                plan["device_assignments"], PortManager.get_base_ports(), PortManager.is_port_available
+            )
 
             configure_worker_context("CONTROLLER")
 
@@ -372,6 +394,7 @@ def pytest_configure_node(node):
 
     ports = execution_plan["port_assignments"][worker_id]
 
+    node.workerinput["appiumfw_run_id"] = node.config.appiumfw_run_id
     node.workerinput["appiumfw_assignment"] = {
         "device_id": device_id,
         "ports": ports,
@@ -755,10 +778,17 @@ def pytest_runtest_makereport(item, call):
     # --------------------------------------------------------
 
     if report.failed:
+        message = str(call.excinfo.value).lower() if call.excinfo else ""
+        report.infrastructure_error = bool(call.excinfo and (
+            isinstance(call.excinfo.value, DeviceUnavailable)
+            or ("adb" in message and ("not found" in message or "offline" in message))
+        ))
+        if report.infrastructure_error:
+            report.user_properties.append(("failure_category", "infrastructure"))
         try:
             appium_driver = getattr(item, "active_appium_driver", None)
 
-            if appium_driver is not None:
+            if appium_driver is not None and not report.infrastructure_error:
                 artifacts = ArtifactManager.capture_failure(
                     driver=appium_driver,
                     test_name=(f"attempt_{item.attempt_number}_{item.nodeid}"),

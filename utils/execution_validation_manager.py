@@ -11,7 +11,7 @@ logger = get_logger("ExecutionValidationManager")
 
 class ExecutionValidationManager:
     @classmethod
-    def validate_execution(cls):
+    def validate_execution(cls, reserve_ports=True):
 
         logger.info("Starting pre-execution validation")
 
@@ -31,7 +31,7 @@ class ExecutionValidationManager:
 
         port_assignments = {}
 
-        if parallel_enabled:
+        if parallel_enabled and reserve_ports:
             port_assignments = PortManager.create_port_assignments(
                 worker_count=len(worker_assignments),
                 check_availability=True,
