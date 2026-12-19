@@ -487,7 +487,7 @@ echo "AI Enabled: ${params.AI_ENABLED}"
                         junit testResults: 'reports/*/junit/**/*.xml', allowEmptyResults: true
                     }
                     if (params.ARCHIVE_EVIDENCE) {
-                    archiveArtifacts artifacts: 'reports/defect_tracking/**/*.xlsx,reports/ai_drafts/**/*.json,reports/*/ai_drafts/**/*.json,reports/*/ai/**,reports/*/html/**/*.html,reports/*/excel/**/*.xlsx,reports/*/json/**/*.json,reports/*/junit/**/*.xml,reports/*/allure-results/**,reports/*/allure-report/**', allowEmptyArchive: true
+                    archiveArtifacts artifacts: 'reports/defect_tracking/**/*.xlsx,reports/*/defect_tracking/**/*.xlsx,reports/ai_drafts/**/*.json,reports/*/ai_drafts/**/*.json,reports/*/ai/**,reports/*/html/**/*.html,reports/*/excel/**/*.xlsx,reports/*/json/**/*.json,reports/*/junit/**/*.xml,reports/*/allure-results/**,reports/*/allure-report/**', allowEmptyArchive: true
                     // Run-scoped reports are archived recursively above. Publish Allure from actual run directories.
                     def allurePaths = sh(script: "find reports -type d -path '*/allure-results/*' -prune 2>/dev/null || true", returnStdout: true).trim()
                     if (allurePaths) {

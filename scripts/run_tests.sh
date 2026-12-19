@@ -208,14 +208,17 @@ printf '%s\n' "$result" > artifacts/ci/pytest-exit-code.txt
 shopt -s nullglob
 reports=(reports/"$APPLICATION"/json/*/execution_results_*.json reports/"$APPLICATION"/json/execution_results_*.json)
 if [[ ${#reports[@]} == 1 ]]; then
-    for task in summary defects; do
-        "$PYTHON_BIN" -m ai "$task" --report "${reports[0]}" --app "$APPLICATION" ||
-            echo "WARNING: $task generation failed (test status unchanged)."
-    done
+    "$PYTHON_BIN" -m ai summary --report "${reports[0]}" --app "$APPLICATION" ||
+        echo "WARNING: summary generation failed (test status unchanged)."
+    if "$PYTHON_BIN" -m ai defects --report "${reports[0]}" --app "$APPLICATION"; then
+        "$PYTHON_BIN" -m defect_tracking.ci --report "${reports[0]}" --app "$APPLICATION" ||
+            echo "WARNING: Defect Excel export skipped or failed (test status unchanged)."
+    else
+        echo "WARNING: defects generation failed (test status unchanged)."
+    fi
 else
     echo "WARNING: Expected one execution JSON; skipping local summaries."
 fi
-"$PYTHON_BIN" -m defect_tracking.ci || echo "WARNING: Defect Excel export skipped or failed (test status unchanged)."
 html=(reports/"$APPLICATION"/html/*/execution_results_*.html reports/"$APPLICATION"/html/execution_results_*.html)
 if [[ ${#html[@]} == 1 ]]; then
     cp "${html[0]}" "$(dirname "${html[0]}")/index.html"
