@@ -44,7 +44,9 @@ def recommend(driver, locator, output=None):
     return save_draft(output, "runtime_healing", result)
 
 
-def wait_with_recommendation(wait, condition, driver, locator, logger):
+def wait_with_recommendation(
+    wait, condition, driver, locator, logger, *, allow_click_recovery=False
+):
     from selenium.common.exceptions import TimeoutException
 
     try:
@@ -56,4 +58,21 @@ def wait_with_recommendation(wait, condition, driver, locator, logger):
                 logger.info("Local healing recommendation saved: %s", path)
         except Exception:
             logger.warning("Healing recommendation unavailable; original failure preserved")
+        if allow_click_recovery and os.getenv("AI_AUTO_RECOVERY_ENABLED") == "true":
+            try:
+                from ai.application_context import artifact_directory
+                from ai.automatic_recovery import recover_click
+                from config.config_reader import config
+
+                output = artifact_directory(
+                    config.get("framework", "application"),
+                    "ai_healing",
+                    config.config.get("framework", "run_id", fallback=None),
+                )
+                element = recover_click(driver, locator, output)
+                if element is not None:
+                    logger.warning("Approved pre-click recovery; original wait timed out")
+                    return element
+            except Exception:
+                logger.warning("Automatic recovery rejected; original failure preserved")
         raise

@@ -48,7 +48,12 @@ class BasePage:
         )
 
         wait_with_recommendation(
-            self.wait, EC.element_to_be_clickable(locator), self.driver, locator, self.logger
+            self.wait,
+            EC.element_to_be_clickable(locator),
+            self.driver,
+            locator,
+            self.logger,
+            allow_click_recovery=True,
         ).click()
 
         self.logger.debug(
