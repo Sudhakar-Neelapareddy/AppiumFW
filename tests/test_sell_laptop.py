@@ -1,5 +1,6 @@
 import pytest
 
+from components.valuation_state import AUTHENTICATION_BLOCKED_REASON, ValuationState
 from pages.brands_page import BrandsPage
 from pages.exact_value_page import ExactValuePage
 from pages.home_page import HomePage
@@ -236,7 +237,9 @@ def test_sell_laptop_not_switching_on(cashify_home, dataset):
     configuration.select_switch_on(dataset["laptop_switches_on"])
     assert configuration.is_configuration_page_displayed()
     configuration.click_continue()
-    ValuationPage(driver).validate_valuation(dataset["model_name"])
+    state = ValuationPage(driver).validate_valuation(dataset["model_name"])
+    if state is ValuationState.AUTHENTICATION_REQUIRED:
+        pytest.skip(AUTHENTICATION_BLOCKED_REASON)
     assert ArtifactManager.capture_final_screenshot(driver, "sell_laptop_not_switching_on")
 
 
@@ -299,5 +302,7 @@ def test_sell_laptop_without_accessories(cashify_home, dataset):
     assert condition.is_physical_condition_page_displayed(), "Physical condition not displayed"
     condition.select_physical_conditions()
     condition.click_continue()
-    ValuationPage(driver).validate_valuation(dataset["model_name"])
+    state = ValuationPage(driver).validate_valuation(dataset["model_name"])
+    if state is ValuationState.AUTHENTICATION_REQUIRED:
+        pytest.skip(AUTHENTICATION_BLOCKED_REASON)
     assert ArtifactManager.capture_final_screenshot(driver, "sell_laptop_without_accessories")

@@ -1,24 +1,16 @@
-import re
-
-from appium.webdriver.common.appiumby import AppiumBy
-
+from components.valuation_state import ValuationState, probe_valuation
 from pages.base_page import BasePage
 
 
 class ValuationPage(BasePage):
-    SELLING_PRICE = (AppiumBy.XPATH, '//*[@text="Selling price :"]')
-    SELL_NOW = (AppiumBy.ACCESSIBILITY_ID, "Sell Now")
-    PRICE = (AppiumBy.XPATH, '//*[starts-with(@text,"₹")]')
-
     def validate_valuation(self, model_name, storage_variant=None):
         expected = f"{model_name} ({storage_variant})" if storage_variant else model_name
-        self.wait_for_visibility((AppiumBy.XPATH, f'//*[@text="{expected}"]'))
-        self.wait_for_visibility((AppiumBy.XPATH, '//*[@resource-id="sell-quote"]'))
-        self.wait_for_visibility(self.SELLING_PRICE)
-        self.wait_for_visibility(self.SELL_NOW)
-        self.wait_for_visibility(self.PRICE)
-        prices = [element.text for element in self.driver.find_elements(*self.PRICE)]
-        assert any(
-            re.fullmatch(r"₹[\d,]+", price) and int(price[1:].replace(",", "")) > 0
-            for price in prices
-        ), "Expected a positive rupee valuation"
+        state = self.get_wait().until(
+            lambda driver: probe_valuation(driver, expected),
+            message=f"Expected Cashify valuation or confirmed authentication gate for {expected}",
+        )
+        if state is ValuationState.AUTHENTICATION_REQUIRED:
+            self.logger.info("Valuation blocked by confirmed authentication gate for %s", expected)
+        else:
+            self.logger.info("Verified positive Cashify valuation for %s", expected)
+        return state

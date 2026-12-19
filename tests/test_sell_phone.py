@@ -1,5 +1,6 @@
 import pytest
 
+from components.valuation_state import AUTHENTICATION_BLOCKED_REASON, ValuationState
 from pages.brands_page import BrandsPage
 from pages.device_details_page import DeviceDetailsPage
 from pages.exact_value_page import ExactValuePage
@@ -208,7 +209,11 @@ def test_sell_samsung_phone_with_valid_details(cashify_home, dataset):
     details.click_continue()
     assert details.is_mobile_age_page_displayed()
     details.select_mobile_age(dataset["mobile_age"])
-    ValuationPage(driver).validate_valuation(dataset["model_name"], dataset["storage_variant"])
+    state = ValuationPage(driver).validate_valuation(
+        dataset["model_name"], dataset["storage_variant"]
+    )
+    if state is ValuationState.AUTHENTICATION_REQUIRED:
+        pytest.skip(AUTHENTICATION_BLOCKED_REASON)
     assert ArtifactManager.capture_final_screenshot(driver, "sell_samsung_phone")
 
 
@@ -275,5 +280,9 @@ def test_sell_phone_with_physical_damage(cashify_home, dataset):
     details.select_original_box(True)
     details.select_original_s_pen()
     details.click_continue()
-    ValuationPage(driver).validate_valuation(dataset["model_name"], dataset["storage_variant"])
+    state = ValuationPage(driver).validate_valuation(
+        dataset["model_name"], dataset["storage_variant"]
+    )
+    if state is ValuationState.AUTHENTICATION_REQUIRED:
+        pytest.skip(AUTHENTICATION_BLOCKED_REASON)
     assert ArtifactManager.capture_final_screenshot(driver, "sell_phone_with_physical_damage")

@@ -132,6 +132,12 @@ class ExcelReportManager:
 
         failed_reports = [report for report in reports if report.failed]
 
+        if not failed_reports:
+            # Preserve skip reasons in the existing report schema. A skip is
+            # not a failure; FailurePhase stays empty and Status stays SKIPPED.
+            skipped_reports = [report for report in reports if report.skipped]
+            return "", "\n".join(report.longreprtext for report in skipped_reports)
+
         failure_phase = ", ".join(report.when for report in failed_reports)
 
         failure_reason = "\n".join(report.longreprtext for report in failed_reports)
