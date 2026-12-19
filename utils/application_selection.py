@@ -22,7 +22,11 @@ def matches_application(relative_path, application):
         if relative_path.name == "test_cloud_session.py":
             return application == "proverbial"
 
-        if relative_path.name == "test_ai_live_recovery.py":
+        if relative_path.name in {
+            "test_ai_live_recovery.py",
+            "test_ai_live_automatic_recovery.py",
+            "test_ai_live_memory.py",
+        }:
             return application == "cashify"
 
         return True

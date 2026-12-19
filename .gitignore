@@ -122,3 +122,6 @@ dist/
 *.swp
 *.swo
 *~
+
+# Local approved AI locator memory (may contain UI evidence)
+/.ai-memory/

@@ -61,8 +61,8 @@ def _identity_matches(element, mode, expected):
     raise AIError("Unsupported identity mode")
 
 
-def recover(driver, draft, preview_path, review_path, output):
-    """Return an element only; caller must explicitly decide how to use it."""
+def validate_approval(draft, preview_path, review_path):
+    """Validate the immutable approval chain without a device."""
     plan, digest = _load(preview_path)
     review, _ = _load(review_path)
     report, source_digest = _load(draft)
@@ -87,6 +87,14 @@ def recover(driver, draft, preview_path, review_path, output):
     mode = plan.get("identity_mode", "text")
     if mode not in IDENTITY_MODES:
         raise AIError("Unsupported identity mode")
+    return plan, digest, report
+
+
+def recover(driver, draft, preview_path, review_path, output):
+    """Return an element only; caller must explicitly decide how to use it."""
+    plan, digest, _ = validate_approval(draft, preview_path, review_path)
+    candidate = plan["candidate"]
+    mode = plan.get("identity_mode", "text")
     audit = {"preview_sha256": digest, "result": "rejected", "original_failure_preserved": True}
     try:
         if driver.current_package != plan["package"] or driver.current_activity != plan["activity"]:
