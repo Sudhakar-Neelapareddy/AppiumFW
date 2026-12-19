@@ -1,5 +1,6 @@
 from appium.webdriver.common.appiumby import AppiumBy
 
+from components.sell_navigation import navigate_to_target
 from pages.base_page import BasePage
 
 
@@ -53,7 +54,7 @@ class WashingMachineProductPage(BasePage):
 
     def click_sell_washing_machine(self):
 
-        self.click_option(self.SELL_WASHING_MACHINE, "Sell Washing Machine")
+        navigate_to_target(self.driver, self.SELL_WASHING_MACHINE, self.logger)
 
     # ==============================
     # Brand Page Actions

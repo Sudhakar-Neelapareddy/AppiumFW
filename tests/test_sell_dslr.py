@@ -60,13 +60,7 @@ def test_sell_dslr(cashify_home, dataset):
     logger.info("Home Page displayed successfully")
 
     # ==============================
-    # 2. Expand Selling Options
-    # ==============================
-
-    product_page.click_more()
-
-    # ==============================
-    # 3. Select Sell DSLR Camera
+    # 2–3. Adaptive navigation: Select Sell DSLR Camera
     # ==============================
 
     product_page.click_sell_dslr()

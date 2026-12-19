@@ -62,13 +62,7 @@ def test_sell_washing_machine(cashify_home, dataset):
     logger.info("Home Page displayed successfully")
 
     # ==============================
-    # 2. Expand Selling Options
-    # ==============================
-
-    product_page.click_more()
-
-    # ==============================
-    # 3. Select Sell Washing Machine
+    # 2–3. Adaptive navigation: Select Sell Washing Machine
     # ==============================
 
     product_page.click_sell_washing_machine()

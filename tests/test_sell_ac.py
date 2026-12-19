@@ -54,13 +54,7 @@ def test_sell_ac(cashify_home, dataset):
     logger.info("Home Page displayed successfully")
 
     # ==============================
-    # 2. Expand Selling Options
-    # ==============================
-
-    product_page.click_more()
-
-    # ==============================
-    # 3. Select Sell AC
+    # 2–3. Adaptive navigation: Select Sell AC
     # ==============================
 
     product_page.click_sell_ac()

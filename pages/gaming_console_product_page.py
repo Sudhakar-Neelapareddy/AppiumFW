@@ -1,5 +1,6 @@
 from appium.webdriver.common.appiumby import AppiumBy
 
+from components.sell_navigation import navigate_to_target
 from pages.base_page import BasePage
 
 
@@ -47,7 +48,7 @@ class GamingConsoleProductPage(BasePage):
 
     def click_sell_gaming_consoles(self):
 
-        self.click_option(self.SELL_GAMING_CONSOLES, "Sell Gaming Consoles")
+        navigate_to_target(self.driver, self.SELL_GAMING_CONSOLES, self.logger)
 
     # ==============================
     # Brand Page Actions

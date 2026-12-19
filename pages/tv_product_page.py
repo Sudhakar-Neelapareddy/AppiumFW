@@ -1,6 +1,7 @@
 from appium.webdriver.common.appiumby import AppiumBy
 from selenium.common.exceptions import TimeoutException
 
+from components.sell_navigation import navigate_to_target
 from pages.base_page import BasePage
 from utils.artifact_manager import ArtifactManager
 
@@ -64,7 +65,7 @@ class TVProductPage(BasePage):
 
     def click_sell_tv(self):
 
-        self.click_option(self.SELL_TV, "Sell TV")
+        navigate_to_target(self.driver, self.SELL_TV, self.logger)
 
     # ==============================
     # Brand Selection

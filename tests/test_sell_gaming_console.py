@@ -62,13 +62,7 @@ def test_sell_gaming_console(cashify_home, dataset):
     logger.info("Home Page displayed successfully")
 
     # ==============================
-    # 2. Expand Selling Options
-    # ==============================
-
-    product_page.click_more()
-
-    # ==============================
-    # 3. Sell Gaming Consoles
+    # 2–3. Adaptive navigation: Sell Gaming Consoles
     # ==============================
 
     product_page.click_sell_gaming_consoles()

@@ -1,5 +1,6 @@
 from appium.webdriver.common.appiumby import AppiumBy
 
+from components.sell_navigation import navigate_to_target
 from pages.base_page import BasePage
 
 
@@ -55,7 +56,7 @@ class DSLRProductPage(BasePage):
 
     def click_sell_dslr(self):
 
-        self.click_option(self.SELL_DSLR, "Sell DSLR Camera")
+        navigate_to_target(self.driver, self.SELL_DSLR, self.logger)
 
     # ==============================
     # Brand Page Actions

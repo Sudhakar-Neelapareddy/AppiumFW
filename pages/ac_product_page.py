@@ -1,5 +1,6 @@
 from appium.webdriver.common.appiumby import AppiumBy
 
+from components.sell_navigation import navigate_to_target
 from pages.base_page import BasePage
 
 
@@ -43,7 +44,7 @@ class ACProductPage(BasePage):
 
     def click_sell_ac(self):
 
-        self.click_option(self.SELL_AC, "Sell AC")
+        navigate_to_target(self.driver, self.SELL_AC, self.logger)
 
     # ==============================
     # Brand Page Actions

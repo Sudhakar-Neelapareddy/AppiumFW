@@ -1,5 +1,6 @@
 from appium.webdriver.common.appiumby import AppiumBy
 
+from components.sell_navigation import PRODUCT_LIST, navigate_to_target
 from pages.base_page import BasePage
 
 
@@ -31,6 +32,6 @@ class TabletProductPage(BasePage):
 
         locator = (AppiumBy.XPATH, f'//*[@resource-id="model-{model_name}" and @clickable="true"]')
 
-        self.click(locator)
+        navigate_to_target(self.driver, locator, self.logger, container=PRODUCT_LIST, more=None)
 
         self.logger.info(f"Selected Tablet Model: {model_name}")

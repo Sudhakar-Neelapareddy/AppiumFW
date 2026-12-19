@@ -3,13 +3,14 @@ from html import escape
 
 import pytest
 from pytest_metadata.plugin import metadata_key
-from selenium.common.exceptions import InvalidSessionIdException
+from selenium.common.exceptions import InvalidSessionIdException, WebDriverException
 
 from config.config_reader import config
 from config.config_reader import config as framework_config
-from driver.device_health import DeviceUnavailable, wait_for_device
+from driver.device_health import wait_for_device
 from driver.device_manager import get_connected_devices
 from driver.driver_factory import create_driver, get_execution_provider
+from driver.infrastructure_failure import infrastructure_reason
 from driver.port_manager import PortManager
 from driver.resource_lease import ResourceLease
 from utils.allure_classification_manager import AllureClassificationManager
@@ -793,16 +794,14 @@ def pytest_runtest_makereport(item, call):
     # --------------------------------------------------------
 
     if report.failed:
-        message = str(call.excinfo.value).lower() if call.excinfo else ""
-        report.infrastructure_error = bool(
-            call.excinfo
-            and (
-                isinstance(call.excinfo.value, DeviceUnavailable)
-                or ("adb" in message and ("not found" in message or "offline" in message))
-            )
+        reason = infrastructure_reason(
+            call.excinfo.value if call.excinfo else None, WebDriverException
         )
+        report.infrastructure_error = reason is not None
         if report.infrastructure_error:
             report.user_properties.append(("failure_category", "infrastructure"))
+            report.user_properties.append(("infrastructure_reason", reason))
+            logger.warning("Infrastructure failure classified: %s", reason)
         try:
             appium_driver = getattr(item, "active_appium_driver", None)
 
@@ -828,6 +827,10 @@ def pytest_runtest_makereport(item, call):
                     artifacts.get("page_source"),
                 )
 
+            elif report.infrastructure_error:
+                logger.warning(
+                    "Failure screenshot/XML skipped: infrastructure failure (%s)", reason
+                )
             else:
                 logger.warning("Failure artifacts skipped: Driver unavailable")
 

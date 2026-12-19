@@ -83,13 +83,7 @@ def test_sell_tv(cashify_home, dataset):
     logger.info("Home Page displayed successfully")
 
     # ==============================
-    # 2. Expand Selling Options
-    # ==============================
-
-    product_page.click_more()
-
-    # ==============================
-    # 3. Select Sell TV
+    # 2–3. Adaptive navigation: Select Sell TV
     # ==============================
 
     product_page.click_sell_tv()
